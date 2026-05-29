@@ -68,4 +68,42 @@ public abstract class TrackBase implements Track {
     public int getYear() {
         return year;
     }
+
+    // =========================================================================
+    // Bridge methods — adattano la nomenclatura del Model al contratto ITrack
+    // atteso da View e Controller. Delegano ai getter originali del dominio.
+    // =========================================================================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bridge verso {@link #getAuthor()}: nel dominio l'artista è
+     * modellato come "author".</p>
+     */
+    @Override
+    public String getArtist() {
+        return getAuthor();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bridge verso {@link #getDuration()}: la durata del dominio è
+     * già espressa in secondi.</p>
+     */
+    @Override
+    public int getDurationSeconds() {
+        return getDuration();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bridge verso {@link #getYear()}: l'anno del dominio coincide con
+     * l'anno di pubblicazione.</p>
+     */
+    @Override
+    public int getReleaseYear() {
+        return getYear();
+    }
 }

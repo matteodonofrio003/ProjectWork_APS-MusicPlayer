@@ -3,7 +3,7 @@ package com.musicmanager.controller;
 //import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.ICatalogModel;
 import com.musicmanager.model.entities.ITrack;
-import com.musicmanager.model.entities.TrackStub;
+import com.musicmanager.model.entities.ProxyTrack;
 import com.musicmanager.view.TrackCatalogView;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -48,11 +48,17 @@ class CatalogControllerTest {
 
     // Test dati di esempio
 
-    /** Dataset di test con tracce note, usato per verifiche deterministiche. */
+    /**
+     * Dataset di test con tracce note, usato per verifiche deterministiche.
+     *
+     * <p>Usa l'entità reale {@link ProxyTrack} (che implementa {@link ITrack}
+     * tramite la catena {@code TrackBase → Track → ITrack}); il path del file
+     * è {@code null} poiché i test non innescano la riproduzione lazy.</p>
+     */
     private static final List<ITrack> SAMPLE_TRACKS = List.of(
-            new TrackStub("Bohemian Rhapsody", "Queen", 354, "Rock", 1975),
-            new TrackStub("Billie Jean", "Michael Jackson", 294, "Pop", 1982),
-            new TrackStub("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991)
+            new ProxyTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975, null),
+            new ProxyTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982, null),
+            new ProxyTrack("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991, null)
     );
 
     // =========================================================================
