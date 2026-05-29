@@ -45,6 +45,25 @@ public class Catalog {
     }
 
     /**
+     * Rimuove dal catalogo la traccia specificata.
+     *
+     * <p>La rimozione avviene per identità/uguaglianza dell'istanza: la
+     * traccia passata deve essere una di quelle attualmente presenti nel
+     * catalogo (tipicamente ottenuta tramite {@link #getTracks()}). Il
+     * parametro è tipizzato come {@link ITrack} — il contratto di sola
+     * lettura del dominio, super-tipo di {@link Track} — così che l'adapter
+     * possa delegare la rimozione senza cast.</p>
+     *
+     * @param track la traccia da rimuovere; {@code null} è tollerato e
+     *              trattato come no-op
+     * @return {@code true} se la traccia era presente ed è stata rimossa,
+     *         {@code false} altrimenti
+     */
+    public boolean removeTrack(ITrack track) {
+        return tracks.remove(track);
+    }
+
+    /**
      * @return Una lista non modificabile delle tracce presenti nel catalogo.
      */
     public List<Track> getTracks() {

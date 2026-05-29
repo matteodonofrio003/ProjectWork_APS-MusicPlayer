@@ -2,6 +2,7 @@ package com.musicmanager.model;
 
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.ProxyTrack;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -177,6 +178,106 @@ class CatalogModelAdapterTest {
                     () -> adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982));
             assertEquals(1, adapter.getAllTracks().size());
             verify(observer, never()).onCatalogUpdated(anyList());
+        }
+    }
+
+    // =========================================================================
+    // removeTrack() — delega + notifica thread-safe
+    // =========================================================================
+
+    @Nested
+    @DisplayName("removeTrack()")
+    class RemoveTrackTests {
+
+        @Test
+        @DisplayName("dovrebbe delegare al Catalog rimuovendo la traccia da getAllTracks()")
+        void removeTrack_delegatesToCatalog() {
+            // Arrange — la traccia recuperata è la stessa istanza presente nel Catalog
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            ITrack track = adapter.getAllTracks().get(0);
+
+            // Act
+            adapter.removeTrack(track);
+
+            // Assert — il metodo corretto del Catalog è stato invocato: la traccia non c'è più
+            assertTrue(adapter.getAllTracks().isEmpty());
+        }
+
+        @Test
+        @DisplayName("dovrebbe notificare gli observer una sola volta con lo stato aggiornato")
+        void removeTrack_notifiesObserversWithUpdatedState() {
+            // Arrange
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            ITrack toRemove = adapter.getAllTracks().get(0);
+
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<ITrack>> captor = ArgumentCaptor.forClass(List.class);
+
+            // Act
+            adapter.removeTrack(toRemove);
+
+            // Assert
+            verify(observer, times(1)).onCatalogUpdated(captor.capture());
+            List<ITrack> notified = captor.getValue();
+            assertEquals(1, notified.size());
+            assertEquals("Bohemian Rhapsody", notified.get(0).getTitle());
+        }
+
+        @Test
+        @DisplayName("non dovrebbe mutare lo stato né notificare se la traccia non è nel catalogo")
+        void removeTrack_absentTrack_doesNotMutateNorNotify() {
+            // Arrange
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act — traccia mai inserita nel catalogo
+            ITrack absent = new ProxyTrack("Imagine", "John Lennon", 183, "Rock", 1971, null);
+            adapter.removeTrack(absent);
+
+            // Assert
+            assertEquals(1, adapter.getAllTracks().size());
+            verify(observer, never()).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("removeTrack(null) dovrebbe essere un no-op senza notifica né eccezioni")
+        void removeTrack_null_isNoOp() {
+            // Arrange
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act & Assert
+            assertDoesNotThrow(() -> adapter.removeTrack(null));
+            assertEquals(1, adapter.getAllTracks().size());
+            verify(observer, never()).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("la notifica dovrebbe essere sicura rispetto alla modifica concorrente degli observer (thread-safe)")
+        void removeTrack_notificationIsSafeAgainstConcurrentObserverModification() {
+            // Arrange
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            ITrack toRemove = adapter.getAllTracks().get(0);
+
+            // Observer che si de-registra DURANTE la notifica: la lista interna è
+            // una CopyOnWriteArrayList, quindi l'iterazione non deve lanciare
+            // ConcurrentModificationException.
+            CatalogObserver selfRemoving = new CatalogObserver() {
+                @Override
+                public void onCatalogUpdated(List<ITrack> tracks) {
+                    adapter.removeObserver(this);
+                }
+            };
+            adapter.addObserver(selfRemoving);
+
+            // Act & Assert
+            assertDoesNotThrow(() -> adapter.removeTrack(toRemove));
         }
     }
 

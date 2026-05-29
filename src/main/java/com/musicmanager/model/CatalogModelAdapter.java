@@ -104,6 +104,24 @@ public class CatalogModelAdapter implements ICatalogModel {
         notifyObservers();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega la rimozione al {@link Catalog} incapsulato e propaga il
+     * cambiamento agli observer. La notifica avviene <b>solo se</b> la
+     * rimozione ha effettivamente mutato lo stato del catalogo (traccia
+     * presente): se la traccia non è nel catalogo — o è {@code null} — lo
+     * stato resta invariato e nessun observer viene notificato, coerentemente
+     * con la semantica di {@link #addTrack}.</p>
+     */
+    @Override
+    public void removeTrack(ITrack track) {
+        if (catalog.removeTrack(track)) {
+            logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
+            notifyObservers();
+        }
+    }
+
     // =========================================================================
     // ICatalogModel — gestione observer
     // =========================================================================

@@ -7,6 +7,7 @@ import com.musicmanager.view.TrackCatalogView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.JOptionPane;
 import java.util.List;
 import java.util.Objects;
 
@@ -45,24 +46,65 @@ public class CatalogController {
     /** La View Passive del catalogo tracce. */
     private final TrackCatalogView view;
 
+    /** Servizio di conferma per le operazioni distruttive (es. rimozione). */
+    private final UserConfirmation confirmation;
+
     /**
-     * Crea un nuovo {@code CatalogController} e registra la View come
-     * observer del Model.
+     * Crea un nuovo {@code CatalogController} con il dialogo di conferma di
+     * default basato su {@code JOptionPane}.
      *
-     * <p>Al termine della costruzione, la View riceverà automaticamente
-     * le notifiche di aggiornamento del catalogo emesse dal Model.</p>
+     * <p>È il costruttore usato in produzione (vedi {@code Bootstrapper}):
+     * delega al costruttore principale fornendo un'implementazione di
+     * {@link UserConfirmation} che apre un {@code JOptionPane} con la View
+     * come componente padre.</p>
      *
      * @param model il Model del catalogo; non deve essere {@code null}
      * @param view  la View del catalogo; non deve essere {@code null}
      * @throws NullPointerException se {@code model} o {@code view} sono {@code null}
      */
     public CatalogController(ICatalogModel model, TrackCatalogView view) {
+        this(model, view, defaultConfirmation(view));
+    }
+
+    /**
+     * Crea un nuovo {@code CatalogController} con un servizio di conferma
+     * esplicito e registra la View come observer del Model, oltre a collegare
+     * l'handler di rimozione al pulsante della View.
+     *
+     * <p>Al termine della costruzione, la View riceverà automaticamente le
+     * notifiche di aggiornamento del catalogo emesse dal Model.</p>
+     *
+     * <p>Questo costruttore ha visibilità di package per consentire ai test di
+     * iniettare un mock di {@link UserConfirmation} ed esercitare i rami di
+     * conferma/annullamento senza UI reale.</p>
+     *
+     * @param model        il Model del catalogo; non deve essere {@code null}
+     * @param view         la View del catalogo; non deve essere {@code null}
+     * @param confirmation il servizio di conferma; non deve essere {@code null}
+     * @throws NullPointerException se un qualunque parametro è {@code null}
+     */
+    CatalogController(ICatalogModel model, TrackCatalogView view, UserConfirmation confirmation) {
         this.model = Objects.requireNonNull(model, "model must not be null");
         this.view = Objects.requireNonNull(view, "view must not be null");
+        this.confirmation = Objects.requireNonNull(confirmation, "confirmation must not be null");
 
         this.model.addObserver(this.view);
+        this.view.addRemoveTrackListener(e -> handleRemoveSelectedTrack());
 
         logger.info("CatalogController inizializzato — View registrata come observer del Model");
+    }
+
+    /**
+     * Costruisce l'implementazione di default di {@link UserConfirmation}
+     * basata su {@code JOptionPane}, con la View come componente padre del
+     * dialogo. La lambda è valutata in modo lazy: non apre alcun dialogo finché
+     * l'utente non richiede una rimozione.
+     */
+    private static UserConfirmation defaultConfirmation(TrackCatalogView view) {
+        return (message, title) ->
+                JOptionPane.showConfirmDialog(view, message, title,
+                        JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE)
+                        == JOptionPane.YES_OPTION;
     }
 
     /**
@@ -84,6 +126,41 @@ public class CatalogController {
         view.displayTracks(tracks);
 
         logger.info("Catalogo caricato — {} tracce inviate alla View", tracks.size());
+    }
+
+    /**
+     * Gestisce la richiesta di rimozione proveniente dalla View (US-04).
+     *
+     * <p>Orchestrazione del flusso, interamente nel Controller:</p>
+     * <ol>
+     *   <li>recupera la traccia selezionata dalla View
+     *       ({@link TrackCatalogView#getSelectedTrack()});</li>
+     *   <li>se non c'è selezione, non fa nulla (guardia difensiva: il pulsante
+     *       è già disabilitato in assenza di selezione);</li>
+     *   <li>chiede conferma all'utente tramite {@link UserConfirmation};</li>
+     *   <li>solo in caso di conferma invoca {@link ICatalogModel#removeTrack(ITrack)},
+     *       che aggiorna lo stato e notifica la View via Observer.</li>
+     * </ol>
+     */
+    private void handleRemoveSelectedTrack() {
+        ITrack selected = view.getSelectedTrack();
+        if (selected == null) {
+            logger.debug("Rimozione richiesta senza alcuna traccia selezionata: ignorata");
+            return;
+        }
+
+        String message = String.format(
+                "Vuoi rimuovere definitivamente la traccia \"%s\" di %s dal catalogo?",
+                selected.getTitle(), selected.getArtist());
+
+        if (confirmation.confirm(message, "Conferma rimozione")) {
+            model.removeTrack(selected);
+            logger.info("Traccia rimossa dal catalogo: \"{}\" — {}",
+                    selected.getTitle(), selected.getArtist());
+        } else {
+            logger.debug("Rimozione annullata dall'utente per la traccia: \"{}\"",
+                    selected.getTitle());
+        }
     }
 
     /**

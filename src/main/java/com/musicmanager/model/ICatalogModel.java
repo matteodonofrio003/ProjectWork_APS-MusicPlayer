@@ -40,6 +40,20 @@ public interface ICatalogModel {
     List<ITrack> getAllTracks();
 
     /**
+     * Rimuove la traccia specificata dal catalogo e, se la rimozione
+     * modifica effettivamente lo stato, notifica tutti gli observer
+     * registrati con lo snapshot aggiornato.
+     *
+     * <p>La traccia da rimuovere è identificata per istanza: dovrebbe essere
+     * una di quelle precedentemente esposte da {@link #getAllTracks()}. Se la
+     * traccia non è presente (o è {@code null}), l'implementazione non deve
+     * mutare lo stato né emettere alcuna notifica.</p>
+     *
+     * @param track la traccia da rimuovere
+     */
+    void removeTrack(ITrack track);
+
+    /**
      * Registra un observer che verrà notificato ad ogni aggiornamento
      * del catalogo.
      *
