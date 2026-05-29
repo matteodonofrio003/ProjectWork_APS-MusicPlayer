@@ -23,4 +23,12 @@ public class ProxyTrack extends TrackBase {
         }
         realTrack.play();
     }
+
+    @Override
+    protected void onMetadataUpdated() {
+        // Se i metadati sono cambiati, la traccia reale precedentemente istanziata
+        // contiene dati obsoleti. Invalidandola forziamo una nuova lazily instantiation
+        // al prossimo play(), garantendo la coerenza del pattern Proxy.
+        this.realTrack = null;
+    }
 }

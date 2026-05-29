@@ -1,7 +1,7 @@
 package com.musicmanager.controller;
 
 import com.musicmanager.model.ICatalogModel;
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 import com.musicmanager.view.TrackCatalogView;
 
 import org.slf4j.Logger;
@@ -62,6 +62,17 @@ public class CatalogController {
 
         this.model.addObserver(this.view);
 
+        // Ascolta le modifiche direttamente in linea dalla tabella (T3.1)
+        this.view.setTrackEditListener((oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear) -> {
+            try {
+                this.model.updateTrack(oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear);
+            } catch (IllegalArgumentException ex) {
+                javax.swing.JOptionPane.showMessageDialog(this.view, ex.getMessage(), "Errore Modifica", javax.swing.JOptionPane.ERROR_MESSAGE);
+                // In caso di errore, re-invia l'ultimo snapshot valido alla view per annullare la modifica grafica
+                this.loadCatalog();
+            }
+        });
+
         logger.info("CatalogController inizializzato — View registrata come observer del Model");
     }
 
@@ -80,7 +91,7 @@ public class CatalogController {
     public void loadCatalog() {
         logger.debug("Caricamento catalogo tracce dal Model...");
 
-        List<ITrack> tracks = model.getAllTracks();
+        List<Track> tracks = model.getAllTracks();
         view.displayTracks(tracks);
 
         logger.info("Catalogo caricato — {} tracce inviate alla View", tracks.size());

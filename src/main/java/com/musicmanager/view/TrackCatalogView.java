@@ -1,7 +1,7 @@
 package com.musicmanager.view;
 
 import com.musicmanager.model.CatalogObserver;
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -87,7 +87,7 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
      * @param tracks la lista di tracce da visualizzare; se {@code null}
      *               la tabella verrà svuotata
      */
-    public void displayTracks(List<ITrack> tracks) {
+    public void displayTracks(List<Track> tracks) {
         tableModel.setTracks(tracks);
         logger.debug("Tabella aggiornata con {} tracce",
                 tracks == null ? 0 : tracks.size());
@@ -117,6 +117,14 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
         return trackTable;
     }
 
+    /**
+     * Consente al Controller di registrarsi per gli eventi di modifica in linea
+     * delle tracce dalla tabella.
+     */
+    public void setTrackEditListener(TrackEditListener listener) {
+        tableModel.setTrackEditListener(listener);
+    }
+
     // =========================================================================
     // CatalogObserver
     // =========================================================================
@@ -133,7 +141,7 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
      * @param tracks la lista aggiornata delle tracce
      */
     @Override
-    public void onCatalogUpdated(List<ITrack> tracks) {
+    public void onCatalogUpdated(List<Track> tracks) {
         SwingUtilities.invokeLater(() -> displayTracks(tracks));
     }
 

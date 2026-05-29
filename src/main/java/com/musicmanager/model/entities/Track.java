@@ -13,11 +13,24 @@ package com.musicmanager.model.entities;
  * singola traccia: i <i>bridge method</i> richiesti da {@link ITrack}
  * sono forniti centralmente da {@link TrackBase}.</p>
  */
-public interface Track extends ITrack {
+public interface Track {
     String getTitle();
     String getAuthor();
     int getDuration();
     String getGenre();
     int getYear();
     void play();
+
+    /**
+     * Aggiorna i metadati della traccia.
+     * I nuovi dati devono essere sottoposti a rigorosa validazione.
+     *
+     * @param title    Nuovo titolo
+     * @param author   Nuovo autore
+     * @param duration Nuova durata in secondi
+     * @param genre    Nuovo genere musicale
+     * @param year     Nuovo anno di pubblicazione
+     * @throws IllegalArgumentException se uno o più parametri non sono validi
+     */
+    void updateMetadata(String title, String author, int duration, String genre, int year);
 }
