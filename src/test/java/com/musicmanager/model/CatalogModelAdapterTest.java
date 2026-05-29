@@ -1,7 +1,7 @@
 package com.musicmanager.model;
 
 import com.musicmanager.model.entities.Catalog;
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
  * Test suite per {@link CatalogModelAdapter}.
  *
  * <p>Verifica che l'adapter (1) traduca correttamente le tracce del
- * {@link Catalog} nel contratto {@link ITrack} richiesto dal layer di
+ * {@link Catalog} nel contratto {@link Track} richiesto dal layer di
  * presentazione, applicando i bridge method del Model, e (2) gestisca il
  * pattern Observer assente nel {@code Catalog}, notificando gli observer
  * ad ogni mutazione dello stato.</p>
@@ -75,22 +75,22 @@ class CatalogModelAdapterTest {
         }
 
         @Test
-        @DisplayName("dovrebbe esporre le tracce del Catalog come ITrack con il mapping corretto dei bridge method")
+        @DisplayName("dovrebbe esporre le tracce del Catalog come Track con il mapping corretto dei bridge method")
         void getAllTracks_mapsDomainGettersToITrackContract() {
             // Arrange
             catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
 
             // Act
-            List<ITrack> tracks = adapter.getAllTracks();
+            List<Track> tracks = adapter.getAllTracks();
 
             // Assert
             assertEquals(1, tracks.size());
-            ITrack track = tracks.get(0);
+            Track track = tracks.get(0);
             assertEquals("Bohemian Rhapsody", track.getTitle());
-            assertEquals("Queen", track.getArtist());          // bridge da getAuthor()
-            assertEquals(354, track.getDurationSeconds());     // bridge da getDuration()
+            assertEquals("Queen", track.getAuthor());
+            assertEquals(354, track.getDuration());
             assertEquals("Rock", track.getGenre());
-            assertEquals(1975, track.getReleaseYear());        // bridge da getYear()
+            assertEquals(1975, track.getYear());
         }
 
         @Test
@@ -107,7 +107,7 @@ class CatalogModelAdapterTest {
         @Test
         @DisplayName("dovrebbe restituire una lista non modificabile")
         void getAllTracks_returnsUnmodifiableList() {
-            List<ITrack> tracks = adapter.getAllTracks();
+            List<Track> tracks = adapter.getAllTracks();
             assertThrows(UnsupportedOperationException.class, () -> tracks.add(null));
         }
     }
@@ -150,7 +150,7 @@ class CatalogModelAdapterTest {
         void addTrack_notificationCarriesUpdatedState() {
             // Arrange
             @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<ITrack>> captor = ArgumentCaptor.forClass(List.class);
+            ArgumentCaptor<List<Track>> captor = ArgumentCaptor.forClass(List.class);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
@@ -159,7 +159,7 @@ class CatalogModelAdapterTest {
 
             // Assert
             verify(observer).onCatalogUpdated(captor.capture());
-            List<ITrack> notified = captor.getValue();
+            List<Track> notified = captor.getValue();
             assertEquals(1, notified.size());
             assertEquals("Billie Jean", notified.get(0).getTitle());
         }
