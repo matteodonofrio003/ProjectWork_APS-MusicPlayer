@@ -1,6 +1,5 @@
 package com.musicmanager.controller;
 
-//import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.ICatalogModel;
 import com.musicmanager.model.entities.ITrack;
 import com.musicmanager.model.entities.ProxyTrack;

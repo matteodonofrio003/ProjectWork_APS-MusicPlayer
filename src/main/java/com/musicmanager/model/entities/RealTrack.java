@@ -14,12 +14,12 @@ public class RealTrack extends TrackBase {
 
     private void loadAudioFromDisk() {
         // Simula il caricamento di un file multimediale pesante
-        System.out.println("Caricamento in memoria del file audio per la traccia: " + title);
+        System.out.println("Caricamento in memoria del file audio per la traccia: " + getTitle());
         this.audioData = new byte[1024 * 1024 * 5]; // Simula 5MB di dati audio
     }
 
     @Override
     public void play() {
-        System.out.println("In riproduzione la traccia reale: " + title + " - " + author);
+        System.out.println("In riproduzione la traccia reale: " + getTitle() + " - " + getAuthor());
     }
 }

@@ -1,6 +1,8 @@
 package com.musicmanager.controller;
 
+import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.entities.Catalog;
+import com.musicmanager.view.TrackCatalogView;
 import com.musicmanager.view.observers.MainFrame;
 
 import javax.swing.JOptionPane;
@@ -14,29 +16,54 @@ import java.awt.event.ActionListener;
 public class Bootstrapper {
 
     private final Catalog catalog;
+    private final CatalogModelAdapter model;
     private final MainFrame mainFrame;
+    private final TrackCatalogView catalogView;
+    private final CatalogController catalogController;
 
     public Bootstrapper() {
         this.catalog = new Catalog();
+        // Il Catalog grezzo viene avvolto nell'Adapter, che aggiunge il
+        // supporto al pattern Observer (assente nel Catalog).
+        this.model = new CatalogModelAdapter(catalog);
         this.mainFrame = new MainFrame();
+        this.catalogView = new TrackCatalogView();
+
+        // Unificazione delle due interfacce: la tabella del catalogo viene
+        // mostrata nella MainFrame, sotto il form di inserimento (US-02 + T1.3).
+        this.mainFrame.setCatalogPanel(catalogView);
+
+        // MVC/Observer: la View tabellare viene registrata come observer del
+        // Model, così ogni inserimento aggiorna automaticamente la tabella.
+        this.catalogController = new CatalogController(model, catalogView);
 
         // Registrazione dell'handler per il form di inserimento traccia (T1.3)
         this.mainFrame.addSubmitListener(new AddTrackHandler());
     }
 
     /**
-     * Inizializza e rende visibile la View principale.
+     * Inizializza il catalogo, lo carica nella View e rende visibile la
+     * finestra principale.
      */
     public void start() {
+        // Dati dimostrativi iniziali: mostrano la tabella già popolata e
+        // dimostrano il refresh automatico via Observer.
+        seedDemoData();
+
+        // Caricamento iniziale del catalogo nella View tabellare.
+        catalogController.loadCatalog();
+
         mainFrame.setVisible(true);
     }
 
-    public static void main(String[] args) {
-        // Avvia l'applicazione sul thread dell'interfaccia grafica (EDT)
-        java.awt.EventQueue.invokeLater(() -> {
-            Bootstrapper app = new Bootstrapper();
-            app.start();
-        });
+    /**
+     * Inserisce alcune tracce di esempio nel Model per popolare la tabella
+     * all'avvio dell'applicazione.
+     */
+    private void seedDemoData() {
+        model.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+        model.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+        model.addTrack("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991);
     }
 
     /**
@@ -58,8 +85,10 @@ public class Bootstrapper {
                 int duration = Integer.parseInt(durationStr.trim());
                 int year = Integer.parseInt(yearStr.trim());
 
-                // 2. Traduzione dell'evento in invocazioni sul Model
-                catalog.addTrack(title, author, duration, genre, year);
+                // 2. Traduzione dell'evento in invocazioni sul Model.
+                // Passa per l'Adapter: notifica gli observer -> la tabella del
+                // catalogo si aggiorna automaticamente con la nuova traccia.
+                model.addTrack(title, author, duration, genre, year);
 
                 // 3. Notifica di successo e pulizia form
                 mainFrame.showMessage("Traccia inserita con successo nel catalogo!", "Successo", JOptionPane.INFORMATION_MESSAGE);

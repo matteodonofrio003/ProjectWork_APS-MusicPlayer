@@ -30,7 +30,8 @@ public class MainFrame extends JFrame implements PlaybackObserver {
 
     private void initComponents() {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(600, 400);
+        // Dimensione ampliata per ospitare comodamente form + tabella catalogo
+        setSize(900, 650);
         setLocationRelativeTo(null);
 
         // Creazione del pannello Form di inserimento all'interno del MainFrame
@@ -63,6 +64,26 @@ public class MainFrame extends JFrame implements PlaybackObserver {
 
         // Aggiunge il form nella parte alta del layout
         add(formPanel, BorderLayout.NORTH);
+    }
+
+    /**
+     * Inserisce il pannello del catalogo (la tabella delle tracce) nella parte
+     * centrale del frame, sotto il form di inserimento.
+     *
+     * <p>Permette di unificare in un'unica finestra l'inserimento di un brano
+     * (form in alto) e la visualizzazione del catalogo completo (tabella al
+     * centro), che si aggiorna automaticamente ad ogni inserimento.</p>
+     *
+     * @param catalogPanel il componente che mostra il catalogo (es.
+     *                     {@code TrackCatalogView}); non {@code null}
+     */
+    public void setCatalogPanel(Component catalogPanel) {
+        JPanel container = new JPanel(new BorderLayout());
+        container.setBorder(BorderFactory.createTitledBorder("Catalogo Tracce"));
+        container.add(catalogPanel, BorderLayout.CENTER);
+        add(container, BorderLayout.CENTER);
+        revalidate();
+        repaint();
     }
 
     // Metodi per l'esposizione dell'input grezzo al Controller

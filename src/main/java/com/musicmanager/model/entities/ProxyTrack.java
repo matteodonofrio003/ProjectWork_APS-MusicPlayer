@@ -8,7 +8,7 @@ package com.musicmanager.model.entities;
  */
 public class ProxyTrack extends TrackBase {
     private RealTrack realTrack;
-    private String textFilePath;
+    private final String textFilePath;
 
     public ProxyTrack(String title, String author, int duration, String genre, int year, String textFilePath) {
         super(title, author, duration, genre, year);
@@ -19,7 +19,7 @@ public class ProxyTrack extends TrackBase {
     public void play() {
         if (realTrack == null) {
             // Istanziazione pigra (lazy initialization) dell'oggetto reale
-            realTrack = new RealTrack(title, author, duration, genre, year);
+            realTrack = new RealTrack(getTitle(), getAuthor(), getDuration(), getGenre(), getYear());
         }
         realTrack.play();
     }

@@ -9,7 +9,7 @@ import java.util.List;
  * Rappresenta il Catalogo dell'applicazione come richiesto.
  */
 public class Catalog {
-    private List<Track> tracks;
+    private final List<Track> tracks;
 
     public Catalog() {
         this.tracks = new ArrayList<>();

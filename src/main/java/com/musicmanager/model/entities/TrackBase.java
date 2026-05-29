@@ -7,11 +7,11 @@ import java.time.Year;
  * Contiene la validazione rigorosa degli attributi della traccia.
  */
 public abstract class TrackBase implements Track {
-    protected String title;
-    protected String author;
-    protected int duration;
-    protected String genre;
-    protected int year;
+    private final String title;
+    private final String author;
+    private final int duration;
+    private final String genre;
+    private final int year;
 
     public TrackBase(String title, String author, int duration, String genre, int year) {
         validateAttributes(title, author, duration, genre, year);
