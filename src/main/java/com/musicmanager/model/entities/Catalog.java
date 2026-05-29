@@ -8,7 +8,7 @@ import java.util.List;
  * Gestisce la collezione globale delle tracce.
  * Rappresenta il Catalogo dell'applicazione come richiesto.
  */
-public class Catalog {
+public class Catalog implements TrackCollection {
     private final List<Track> tracks;
 
     public Catalog() {
@@ -28,6 +28,7 @@ public class Catalog {
      * @throws IllegalArgumentException in caso di dati non validi o traccia
      *                                  duplicata
      */
+    @Override
     public void addTrack(String title, String author, int duration, String genre, int year) {
         // La creazione del ProxyTrack invocherà TrackBase che si occuperà della
         // validazione rigorosa
@@ -56,6 +57,7 @@ public class Catalog {
      * @return {@code true} se la traccia era presente ed è stata rimossa,
      *         {@code false} altrimenti
      */
+    @Override
     public boolean removeTrack(Track track) {
         return tracks.remove(track);
     }
@@ -96,6 +98,7 @@ public class Catalog {
     /**
      * @return Una lista non modificabile delle tracce presenti nel catalogo.
      */
+    @Override
     public List<Track> getTracks() {
         return Collections.unmodifiableList(tracks);
     }

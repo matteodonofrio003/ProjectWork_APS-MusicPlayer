@@ -1,0 +1,37 @@
+package com.musicmanager.model.entities;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Playlist implements TrackCollection {
+    private final String name;
+    private final List<Track> tracks;
+
+    public Playlist(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Errore: Nome playlist non valido");
+        }
+        this.name = name.trim();
+        this.tracks = new ArrayList<>();
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public void addTrack(String title, String author, int duration, String genre, int year) {
+        Track proxyTrack = new ProxyTrack(title, author, duration, genre, year, null);
+        tracks.add(proxyTrack);
+    }
+
+    @Override
+    public boolean removeTrack(Track track) {
+        return tracks.remove(track);
+    }
+
+    @Override
+    public List<Track> getTracks() {
+        return new ArrayList<>(tracks);
+    }
+}
