@@ -3,6 +3,9 @@ package com.musicmanager.shared;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -51,7 +54,11 @@ class ConstantsTest {
 
     @Test
     @DisplayName("Constants non dovrebbe essere istanziabile")
-    void testConstantsIsNotInstantiable() {
-        assertThrows(AssertionError.class, Constants::new);
+    void testConstantsIsNotInstantiable() throws Exception {
+        Constructor<Constants> constructor = Constants.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        InvocationTargetException exception = assertThrows(
+                InvocationTargetException.class, constructor::newInstance);
+        assertInstanceOf(AssertionError.class, exception.getCause());
     }
 }
