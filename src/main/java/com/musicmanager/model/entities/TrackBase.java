@@ -1,0 +1,71 @@
+package com.musicmanager.model.entities;
+
+import java.time.Year;
+
+/**
+ * Classe astratta base che implementa l'interfaccia Track.
+ * Contiene la validazione rigorosa degli attributi della traccia.
+ */
+public abstract class TrackBase implements Track {
+    protected String title;
+    protected String author;
+    protected int duration;
+    protected String genre;
+    protected int year;
+
+    public TrackBase(String title, String author, int duration, String genre, int year) {
+        validateAttributes(title, author, duration, genre, year);
+        this.title = title;
+        this.author = author;
+        this.duration = duration;
+        this.genre = genre;
+        this.year = year;
+    }
+
+    /**
+     * Valida i parametri in input lanciando eccezioni in caso di dati non validi.
+     */
+    private void validateAttributes(String title, String author, int duration, String genre, int year) {
+        if (title == null || title.trim().isEmpty()) {
+            throw new IllegalArgumentException("Il titolo non può essere vuoto o nullo");
+        }
+        if (author == null || author.trim().isEmpty()) {
+            throw new IllegalArgumentException("L'autore non può essere vuoto o nullo");
+        }
+        if (genre == null || genre.trim().isEmpty()) {
+            throw new IllegalArgumentException("Il genere non può essere vuoto o nullo");
+        }
+        if (duration <= 0) {
+            throw new IllegalArgumentException("La durata deve essere strettamente positiva");
+        }
+        int currentYear = Year.now().getValue();
+        if (year <= 1800 || year > currentYear) {
+            throw new IllegalArgumentException("L'anno di pubblicazione deve essere compreso tra 1800 e " + currentYear);
+        }
+    }
+
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    @Override
+    public String getAuthor() {
+        return author;
+    }
+
+    @Override
+    public int getDuration() {
+        return duration;
+    }
+
+    @Override
+    public String getGenre() {
+        return genre;
+    }
+
+    @Override
+    public int getYear() {
+        return year;
+    }
+}

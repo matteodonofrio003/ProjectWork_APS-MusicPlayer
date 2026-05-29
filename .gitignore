@@ -36,5 +36,12 @@ Thumbs.db
 .env
 .env.local
 
+# Python / MicroPython environments
+venv/
+.env/
+__pycache__/
+*.pyc
+*.pyo
+
 # Application Data
 .musicmanager/
