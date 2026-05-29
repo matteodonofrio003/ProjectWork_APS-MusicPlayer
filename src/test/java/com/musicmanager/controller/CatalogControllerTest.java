@@ -1,8 +1,8 @@
 package com.musicmanager.controller;
 
 import com.musicmanager.model.ICatalogModel;
-import com.musicmanager.model.entities.ITrack;
 import com.musicmanager.model.entities.ProxyTrack;
+import com.musicmanager.model.entities.Track;
 import com.musicmanager.view.TrackCatalogView;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -55,11 +55,11 @@ class CatalogControllerTest {
     /**
      * Dataset di test con tracce note, usato per verifiche deterministiche.
      *
-     * <p>Usa l'entità reale {@link ProxyTrack} (che implementa {@link ITrack}
-     * tramite la catena {@code TrackBase → Track → ITrack}); il path del file
-     * è {@code null} poiché i test non innescano la riproduzione lazy.</p>
+     * <p>Usa l'entità reale {@link ProxyTrack} (che implementa {@link Track}
+     * tramite {@code TrackBase}); il path del file è {@code null} poiché i
+     * test non innescano la riproduzione lazy.</p>
      */
-    private static final List<ITrack> SAMPLE_TRACKS = List.of(
+    private static final List<Track> SAMPLE_TRACKS = List.of(
             new ProxyTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975, null),
             new ProxyTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982, null),
             new ProxyTrack("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991, null)
@@ -129,7 +129,7 @@ class CatalogControllerTest {
         @DisplayName("dovrebbe passare una lista vuota se il catalogo è vuoto")
         void loadCatalog_withEmptyList_shouldPassEmptyListToView() {
             // Arrange
-            List<ITrack> emptyList = Collections.emptyList();
+            List<Track> emptyList = Collections.emptyList();
             when(mockModel.getAllTracks()).thenReturn(emptyList);
 
             // Act
@@ -176,7 +176,7 @@ class CatalogControllerTest {
     class RemoveTrackTests {
 
         /** Traccia selezionata simulata, restituita dalla View mockata. */
-        private final ITrack selectedTrack =
+        private final Track selectedTrack =
                 new ProxyTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982, null);
 
         /** Il listener catturato che il Controller registra sulla View. */

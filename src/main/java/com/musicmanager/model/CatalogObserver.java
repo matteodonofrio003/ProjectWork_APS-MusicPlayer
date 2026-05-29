@@ -1,6 +1,6 @@
 package com.musicmanager.model;
 
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import java.util.List;
 
@@ -39,5 +39,5 @@ public interface CatalogObserver {
      *               mai {@code null}, può essere vuota se il catalogo è privo
      *               di tracce
      */
-    void onCatalogUpdated(List<ITrack> tracks);
+    void onCatalogUpdated(List<Track> tracks);
 }

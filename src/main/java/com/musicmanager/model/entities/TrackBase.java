@@ -7,11 +7,11 @@ import java.time.Year;
  * Contiene la validazione rigorosa degli attributi della traccia.
  */
 public abstract class TrackBase implements Track {
-    private final String title;
-    private final String author;
-    private final int duration;
-    private final String genre;
-    private final int year;
+    private String title;
+    private String author;
+    private int duration;
+    private String genre;
+    private int year;
 
     public TrackBase(String title, String author, int duration, String genre, int year) {
         validateAttributes(title, author, duration, genre, year);
@@ -69,41 +69,24 @@ public abstract class TrackBase implements Track {
         return year;
     }
 
-    // =========================================================================
-    // Bridge methods — adattano la nomenclatura del Model al contratto ITrack
-    // atteso da View e Controller. Delegano ai getter originali del dominio.
-    // =========================================================================
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Bridge verso {@link #getAuthor()}: nel dominio l'artista è
-     * modellato come "author".</p>
-     */
     @Override
-    public String getArtist() {
-        return getAuthor();
+    public void updateMetadata(String title, String author, int duration, String genre, int year) {
+        validateAttributes(title, author, duration, genre, year);
+        this.title = title;
+        this.author = author;
+        this.duration = duration;
+        this.genre = genre;
+        this.year = year;
+        onMetadataUpdated();
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>Bridge verso {@link #getDuration()}: la durata del dominio è
-     * già espressa in secondi.</p>
+     * Hook invocato dopo l'aggiornamento dei metadati.
+     * Consente alle sottoclassi (come ProxyTrack) di invalidare lo stato o 
+     * ri-sincronizzare i componenti interni.
      */
-    @Override
-    public int getDurationSeconds() {
-        return getDuration();
+    protected void onMetadataUpdated() {
+        // Nessuna azione di default
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Bridge verso {@link #getYear()}: l'anno del dominio coincide con
-     * l'anno di pubblicazione.</p>
-     */
-    @Override
-    public int getReleaseYear() {
-        return getYear();
-    }
 }

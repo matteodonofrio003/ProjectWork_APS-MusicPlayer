@@ -1,8 +1,8 @@
 package com.musicmanager.model;
 
 import com.musicmanager.model.entities.Catalog;
-import com.musicmanager.model.entities.ITrack;
 import com.musicmanager.model.entities.ProxyTrack;
+import com.musicmanager.model.entities.Track;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,11 +20,11 @@ import static org.mockito.Mockito.*;
 /**
  * Test suite per {@link CatalogModelAdapter}.
  *
- * <p>Verifica che l'adapter (1) traduca correttamente le tracce del
- * {@link Catalog} nel contratto {@link ITrack} richiesto dal layer di
- * presentazione, applicando i bridge method del Model, e (2) gestisca il
- * pattern Observer assente nel {@code Catalog}, notificando gli observer
- * ad ogni mutazione dello stato.</p>
+ * <p>Verifica che l'adapter (1) esponga correttamente le tracce del
+ * {@link Catalog} come {@link Track} verso il layer di presentazione, e
+ * (2) gestisca il pattern Observer assente nel {@code Catalog}, notificando
+ * gli observer ad ogni mutazione dello stato (aggiunta, rimozione,
+ * aggiornamento).</p>
  *
  * <p>Si usa un {@code Catalog} reale (l'adapter è un wrapper sottile, non
  * ha senso mockarlo) e un mock Mockito per {@link CatalogObserver}.
@@ -76,22 +76,22 @@ class CatalogModelAdapterTest {
         }
 
         @Test
-        @DisplayName("dovrebbe esporre le tracce del Catalog come ITrack con il mapping corretto dei bridge method")
-        void getAllTracks_mapsDomainGettersToITrackContract() {
+        @DisplayName("dovrebbe esporre le tracce del Catalog come Track con i getter di dominio corretti")
+        void getAllTracks_exposesDomainTrackGetters() {
             // Arrange
             catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
 
             // Act
-            List<ITrack> tracks = adapter.getAllTracks();
+            List<Track> tracks = adapter.getAllTracks();
 
             // Assert
             assertEquals(1, tracks.size());
-            ITrack track = tracks.get(0);
+            Track track = tracks.get(0);
             assertEquals("Bohemian Rhapsody", track.getTitle());
-            assertEquals("Queen", track.getArtist());          // bridge da getAuthor()
-            assertEquals(354, track.getDurationSeconds());     // bridge da getDuration()
+            assertEquals("Queen", track.getAuthor());
+            assertEquals(354, track.getDuration());
             assertEquals("Rock", track.getGenre());
-            assertEquals(1975, track.getReleaseYear());        // bridge da getYear()
+            assertEquals(1975, track.getYear());
         }
 
         @Test
@@ -108,7 +108,7 @@ class CatalogModelAdapterTest {
         @Test
         @DisplayName("dovrebbe restituire una lista non modificabile")
         void getAllTracks_returnsUnmodifiableList() {
-            List<ITrack> tracks = adapter.getAllTracks();
+            List<Track> tracks = adapter.getAllTracks();
             assertThrows(UnsupportedOperationException.class, () -> tracks.add(null));
         }
     }
@@ -151,7 +151,7 @@ class CatalogModelAdapterTest {
         void addTrack_notificationCarriesUpdatedState() {
             // Arrange
             @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<ITrack>> captor = ArgumentCaptor.forClass(List.class);
+            ArgumentCaptor<List<Track>> captor = ArgumentCaptor.forClass(List.class);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
@@ -160,7 +160,7 @@ class CatalogModelAdapterTest {
 
             // Assert
             verify(observer).onCatalogUpdated(captor.capture());
-            List<ITrack> notified = captor.getValue();
+            List<Track> notified = captor.getValue();
             assertEquals(1, notified.size());
             assertEquals("Billie Jean", notified.get(0).getTitle());
         }
@@ -194,7 +194,7 @@ class CatalogModelAdapterTest {
         void removeTrack_delegatesToCatalog() {
             // Arrange — la traccia recuperata è la stessa istanza presente nel Catalog
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
-            ITrack track = adapter.getAllTracks().get(0);
+            Track track = adapter.getAllTracks().get(0);
 
             // Act
             adapter.removeTrack(track);
@@ -209,20 +209,20 @@ class CatalogModelAdapterTest {
             // Arrange
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
-            ITrack toRemove = adapter.getAllTracks().get(0);
+            Track toRemove = adapter.getAllTracks().get(0);
 
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
             @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<ITrack>> captor = ArgumentCaptor.forClass(List.class);
+            ArgumentCaptor<List<Track>> captor = ArgumentCaptor.forClass(List.class);
 
             // Act
             adapter.removeTrack(toRemove);
 
             // Assert
             verify(observer, times(1)).onCatalogUpdated(captor.capture());
-            List<ITrack> notified = captor.getValue();
+            List<Track> notified = captor.getValue();
             assertEquals(1, notified.size());
             assertEquals("Bohemian Rhapsody", notified.get(0).getTitle());
         }
@@ -236,7 +236,7 @@ class CatalogModelAdapterTest {
             adapter.addObserver(observer);
 
             // Act — traccia mai inserita nel catalogo
-            ITrack absent = new ProxyTrack("Imagine", "John Lennon", 183, "Rock", 1971, null);
+            Track absent = new ProxyTrack("Imagine", "John Lennon", 183, "Rock", 1971, null);
             adapter.removeTrack(absent);
 
             // Assert
@@ -263,14 +263,14 @@ class CatalogModelAdapterTest {
         void removeTrack_notificationIsSafeAgainstConcurrentObserverModification() {
             // Arrange
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
-            ITrack toRemove = adapter.getAllTracks().get(0);
+            Track toRemove = adapter.getAllTracks().get(0);
 
             // Observer che si de-registra DURANTE la notifica: la lista interna è
             // una CopyOnWriteArrayList, quindi l'iterazione non deve lanciare
             // ConcurrentModificationException.
             CatalogObserver selfRemoving = new CatalogObserver() {
                 @Override
-                public void onCatalogUpdated(List<ITrack> tracks) {
+                public void onCatalogUpdated(List<Track> tracks) {
                     adapter.removeObserver(this);
                 }
             };

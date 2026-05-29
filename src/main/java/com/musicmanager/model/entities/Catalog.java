@@ -49,18 +49,48 @@ public class Catalog {
      *
      * <p>La rimozione avviene per identità/uguaglianza dell'istanza: la
      * traccia passata deve essere una di quelle attualmente presenti nel
-     * catalogo (tipicamente ottenuta tramite {@link #getTracks()}). Il
-     * parametro è tipizzato come {@link ITrack} — il contratto di sola
-     * lettura del dominio, super-tipo di {@link Track} — così che l'adapter
-     * possa delegare la rimozione senza cast.</p>
+     * catalogo (tipicamente ottenuta tramite {@link #getTracks()}).</p>
      *
      * @param track la traccia da rimuovere; {@code null} è tollerato e
      *              trattato come no-op
      * @return {@code true} se la traccia era presente ed è stata rimossa,
      *         {@code false} altrimenti
      */
-    public boolean removeTrack(ITrack track) {
+    public boolean removeTrack(Track track) {
         return tracks.remove(track);
+    }
+
+    /**
+     * Aggiorna i metadati di una traccia esistente nel catalogo.
+     * Applica la validazione sui nuovi attributi e garantisce l'assenza di duplicati.
+     *
+     * @param oldTrack  La traccia esistente da modificare
+     * @param newTitle  Nuovo titolo
+     * @param newAuthor Nuovo autore
+     * @param newDuration Nuova durata
+     * @param newGenre  Nuovo genere
+     * @param newYear   Nuovo anno
+     * @throws IllegalArgumentException in caso di dati non validi, traccia inesistente,
+     *                                  o se i nuovi dati creano un duplicato
+     */
+    public void updateTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre, int newYear) {
+        if (oldTrack == null || !tracks.contains(oldTrack)) {
+            throw new IllegalArgumentException("Errore: La traccia da modificare non è presente nel catalogo.");
+        }
+
+        boolean isIdentityChanged = !oldTrack.getTitle().equalsIgnoreCase(newTitle) ||
+                                    !oldTrack.getAuthor().equalsIgnoreCase(newAuthor);
+
+        if (isIdentityChanged) {
+            for (Track t : tracks) {
+                if (t != oldTrack && t.getTitle().equalsIgnoreCase(newTitle) && t.getAuthor().equalsIgnoreCase(newAuthor)) {
+                    throw new IllegalArgumentException("Errore: I nuovi attributi corrispondono a una traccia già presente nel catalogo.");
+                }
+            }
+        }
+
+        // Delega alla logica di aggiornamento sicura integrata nell'entità
+        oldTrack.updateMetadata(newTitle, newAuthor, newDuration, newGenre, newYear);
     }
 
     /**

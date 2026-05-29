@@ -1,7 +1,7 @@
 package com.musicmanager.model;
 
 import com.musicmanager.model.entities.Catalog;
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <ol>
  *   <li><b>Tipo di ritorno:</b> {@link Catalog#getTracks()} restituisce
  *       {@code List<Track>}; questo adapter lo riespone come
- *       {@code List<ITrack>} (lecito perché {@code Track extends ITrack}).</li>
+ *       {@code List<Track>}.</li>
  *   <li><b>Pattern Observer:</b> il {@code Catalog} non notifica i
  *       cambiamenti. L'adapter aggiunge la gestione degli
  *       {@link CatalogObserver}, notificandoli quando il catalogo viene
@@ -68,14 +68,13 @@ public class CatalogModelAdapter implements ICatalogModel {
      * {@inheritDoc}
      *
      * <p>Converte la {@code List<Track>} del catalogo in una
-     * {@code List<ITrack>} non modificabile. La conversione è una copia
+     * {@code List<Track>} non modificabile. La conversione è una copia
      * difensiva: modifiche successive al catalogo non si riflettono sulla
      * lista già restituita.</p>
      */
     @Override
-    public List<ITrack> getAllTracks() {
-        // Track extends ITrack: la copia in una List<ITrack> è type-safe.
-        return Collections.unmodifiableList(new ArrayList<ITrack>(catalog.getTracks()));
+    public List<Track> getAllTracks() {
+        return Collections.unmodifiableList(new ArrayList<Track>(catalog.getTracks()));
     }
 
     // =========================================================================
@@ -115,11 +114,25 @@ public class CatalogModelAdapter implements ICatalogModel {
      * con la semantica di {@link #addTrack}.</p>
      */
     @Override
-    public void removeTrack(ITrack track) {
+    public void removeTrack(Track track) {
         if (catalog.removeTrack(track)) {
             logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
             notifyObservers();
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega l'aggiornamento dei metadati al {@link Catalog} incapsulato
+     * (che valida i nuovi attributi e previene i duplicati) e notifica gli
+     * observer con lo snapshot aggiornato.</p>
+     */
+    @Override
+    public void updateTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre, int newYear) {
+        catalog.updateTrack(oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear);
+        logger.debug("Traccia aggiornata: \"{}\" — {}", newTitle, newAuthor);
+        notifyObservers();
     }
 
     // =========================================================================
@@ -158,7 +171,7 @@ public class CatalogModelAdapter implements ICatalogModel {
      * notifiche.
      */
     private void notifyObservers() {
-        List<ITrack> snapshot = getAllTracks();
+        List<Track> snapshot = getAllTracks();
         for (CatalogObserver observer : observers) {
             observer.onCatalogUpdated(snapshot);
         }

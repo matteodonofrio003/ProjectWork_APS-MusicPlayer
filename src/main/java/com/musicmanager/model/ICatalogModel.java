@@ -1,6 +1,6 @@
 package com.musicmanager.model;
 
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ import java.util.List;
  * @version 1.0.0
  * @since Sprint 1 — US-02
  * @see CatalogObserver
- * @see ITrack
+ * @see Track
  */
 public interface ICatalogModel {
 
@@ -34,10 +34,24 @@ public interface ICatalogModel {
      * <p>La lista restituita dovrebbe essere una copia difensiva per
      * evitare modifiche esterne allo stato interno del Model.</p>
      *
-     * @return una lista non modificabile di {@link ITrack}; mai {@code null},
+     * @return una lista non modificabile di {@link Track}; mai {@code null},
      *         può essere vuota se il catalogo non contiene tracce
      */
-    List<ITrack> getAllTracks();
+    List<Track> getAllTracks();
+
+    /**
+     * Aggiorna i metadati di una traccia esistente nel catalogo.
+     * 
+     * @param oldTrack la traccia da modificare
+     * @param newTitle il nuovo titolo
+     * @param newAuthor il nuovo autore
+     * @param newDuration la nuova durata in secondi
+     * @param newGenre il nuovo genere
+     * @param newYear il nuovo anno di pubblicazione
+     * @throws IllegalArgumentException in caso di dati non validi o se
+     *                                  si genera una traccia duplicata
+     */
+    void updateTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre, int newYear);
 
     /**
      * Rimuove la traccia specificata dal catalogo e, se la rimozione
@@ -51,7 +65,7 @@ public interface ICatalogModel {
      *
      * @param track la traccia da rimuovere
      */
-    void removeTrack(ITrack track);
+    void removeTrack(Track track);
 
     /**
      * Registra un observer che verrà notificato ad ogni aggiornamento

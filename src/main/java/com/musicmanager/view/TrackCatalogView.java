@@ -1,7 +1,7 @@
 package com.musicmanager.view;
 
 import com.musicmanager.model.CatalogObserver;
-import com.musicmanager.model.entities.ITrack;
+import com.musicmanager.model.entities.Track;
 
 import javax.swing.JButton;
 import javax.swing.JPanel;
@@ -99,7 +99,7 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
      * @param tracks la lista di tracce da visualizzare; se {@code null}
      *               la tabella verrà svuotata
      */
-    public void displayTracks(List<ITrack> tracks) {
+    public void displayTracks(List<Track> tracks) {
         tableModel.setTracks(tracks);
         logger.debug("Tabella aggiornata con {} tracce",
                 tracks == null ? 0 : tracks.size());
@@ -145,6 +145,16 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
     }
 
     /**
+     * Consente al Controller di registrarsi per gli eventi di modifica in linea
+     * delle tracce dalla tabella (T3.1).
+     *
+     * @param listener il listener da notificare alla modifica di una cella
+     */
+    public void setTrackEditListener(TrackEditListener listener) {
+        tableModel.setTrackEditListener(listener);
+    }
+
+    /**
      * Restituisce la traccia associata alla riga attualmente selezionata
      * nella tabella, oppure {@code null} se nessuna riga è selezionata.
      *
@@ -154,10 +164,10 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
      * {@code RowSorter}. La traccia viene letta dal {@link TrackTableModel}:
      * la View non mantiene né duplica alcuno stato di dominio.</p>
      *
-     * @return la {@link ITrack} selezionata, o {@code null} se non c'è
+     * @return la {@link Track} selezionata, o {@code null} se non c'è
      *         selezione
      */
-    public ITrack getSelectedTrack() {
+    public Track getSelectedTrack() {
         int viewRow = trackTable.getSelectedRow();
         if (viewRow < 0) {
             return null;
@@ -182,7 +192,7 @@ public class TrackCatalogView extends JPanel implements CatalogObserver {
      * @param tracks la lista aggiornata delle tracce
      */
     @Override
-    public void onCatalogUpdated(List<ITrack> tracks) {
+    public void onCatalogUpdated(List<Track> tracks) {
         SwingUtilities.invokeLater(() -> displayTracks(tracks));
     }
 
