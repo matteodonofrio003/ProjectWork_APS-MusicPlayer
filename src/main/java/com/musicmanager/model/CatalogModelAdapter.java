@@ -104,14 +104,33 @@ public class CatalogModelAdapter implements ICatalogModel {
     }
 
     /**
-     * Aggiorna una traccia esistente e notifica gli observer.
+     * {@inheritDoc}
+     *
+     * <p>Delega la rimozione al {@link Catalog} incapsulato e propaga il
+     * cambiamento agli observer. La notifica avviene <b>solo se</b> la
+     * rimozione ha effettivamente mutato lo stato del catalogo (traccia
+     * presente): se la traccia non è nel catalogo — o è {@code null} — lo
+     * stato resta invariato e nessun observer viene notificato, coerentemente
+     * con la semantica di {@link #addTrack}.</p>
+     */
+    @Override
+    public void removeTrack(Track track) {
+        if (catalog.removeTrack(track)) {
+            logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
+            notifyObservers();
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega l'aggiornamento dei metadati al {@link Catalog} incapsulato
+     * (che valida i nuovi attributi e previene i duplicati) e notifica gli
+     * observer con lo snapshot aggiornato.</p>
      */
     @Override
     public void updateTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre, int newYear) {
-        if (!(oldTrack instanceof com.musicmanager.model.entities.Track)) {
-            throw new IllegalArgumentException("La traccia fornita non è compatibile col dominio interno.");
-        }
-        catalog.updateTrack((com.musicmanager.model.entities.Track) oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear);
+        catalog.updateTrack(oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear);
         logger.debug("Traccia aggiornata: \"{}\" — {}", newTitle, newAuthor);
         notifyObservers();
     }

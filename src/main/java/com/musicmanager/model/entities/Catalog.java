@@ -45,9 +45,25 @@ public class Catalog {
     }
 
     /**
+     * Rimuove dal catalogo la traccia specificata.
+     *
+     * <p>La rimozione avviene per identità/uguaglianza dell'istanza: la
+     * traccia passata deve essere una di quelle attualmente presenti nel
+     * catalogo (tipicamente ottenuta tramite {@link #getTracks()}).</p>
+     *
+     * @param track la traccia da rimuovere; {@code null} è tollerato e
+     *              trattato come no-op
+     * @return {@code true} se la traccia era presente ed è stata rimossa,
+     *         {@code false} altrimenti
+     */
+    public boolean removeTrack(Track track) {
+        return tracks.remove(track);
+    }
+
+    /**
      * Aggiorna i metadati di una traccia esistente nel catalogo.
      * Applica la validazione sui nuovi attributi e garantisce l'assenza di duplicati.
-     * 
+     *
      * @param oldTrack  La traccia esistente da modificare
      * @param newTitle  Nuovo titolo
      * @param newAuthor Nuovo autore
@@ -62,7 +78,7 @@ public class Catalog {
             throw new IllegalArgumentException("Errore: La traccia da modificare non è presente nel catalogo.");
         }
 
-        boolean isIdentityChanged = !oldTrack.getTitle().equalsIgnoreCase(newTitle) || 
+        boolean isIdentityChanged = !oldTrack.getTitle().equalsIgnoreCase(newTitle) ||
                                     !oldTrack.getAuthor().equalsIgnoreCase(newAuthor);
 
         if (isIdentityChanged) {
