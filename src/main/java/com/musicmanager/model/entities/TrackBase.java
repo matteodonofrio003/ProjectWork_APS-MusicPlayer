@@ -89,4 +89,32 @@ public abstract class TrackBase implements Track {
         // Nessuna azione di default
     }
 
+    /**
+     * Confronta due tracce basandosi su titolo e autore (case-insensitive).
+     * Utilizzato per identificare i duplicati nelle playlist.
+     *
+     * @param obj l'oggetto da confrontare
+     * @return true se titolo e autore coincidono (case-insensitive)
+     */
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || !(obj instanceof Track)) return false;
+        
+        Track other = (Track) obj;
+        return this.getTitle().equalsIgnoreCase(other.getTitle()) &&
+               this.getAuthor().equalsIgnoreCase(other.getAuthor());
+    }
+
+    /**
+     * Calcola l'hash code basandosi su titolo e autore (case-insensitive).
+     * Coerente con equals() per l'uso in collection come HashSet.
+     *
+     * @return hash code della traccia
+     */
+    @Override
+    public int hashCode() {
+        return (this.getTitle().toLowerCase() + "|" + this.getAuthor().toLowerCase()).hashCode();
+    }
+
 }

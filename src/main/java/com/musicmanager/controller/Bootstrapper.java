@@ -1,109 +1,274 @@
 package com.musicmanager.controller;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.musicmanager.model.CatalogModelAdapter;
+import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
-import com.musicmanager.view.TrackCatalogView;
-import com.musicmanager.view.observers.MainFrame;
+import com.musicmanager.model.entities.Track;
 
-import javax.swing.JOptionPane;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.stage.Stage;
 
-/**
- * Bootstrapper è il punto d'ingresso principale e il Controller coordinatore 
- * dell'applicazione, come definito nell'architettura iniziale.
- */
 public class Bootstrapper {
+
+    private static final Logger logger = LoggerFactory.getLogger(Bootstrapper.class);
 
     private final Catalog catalog;
     private final CatalogModelAdapter model;
-    private final MainFrame mainFrame;
-    private final TrackCatalogView catalogView;
-    private final CatalogController catalogController;
+    private final PlaylistManager playlistManager;
+    
+    private MainViewController mainViewController;
+    private TrackCatalogViewController catalogViewController;
+    private PlaylistViewController playlistViewController;
+    
+    // Radici memorizzate per evitare ricaricamenti FXML distruttivi
+    private Parent catalogRoot;
+    private Parent playlistRoot;
+    private Parent homeRoot;
+    private Parent addTrackRoot;
 
     public Bootstrapper() {
         this.catalog = new Catalog();
-        // Il Catalog grezzo viene avvolto nell'Adapter, che aggiunge il
-        // supporto al pattern Observer (assente nel Catalog).
-        this.model = new CatalogModelAdapter(catalog);
-        this.mainFrame = new MainFrame();
-        this.catalogView = new TrackCatalogView();
-
-        // Unificazione delle due interfacce: la tabella del catalogo viene
-        // mostrata nella MainFrame, sotto il form di inserimento (US-02 + T1.3).
-        this.mainFrame.setCatalogPanel(catalogView);
-
-        // MVC/Observer: la View tabellare viene registrata come observer del
-        // Model, così ogni inserimento aggiorna automaticamente la tabella.
-        this.catalogController = new CatalogController(model, catalogView);
-
-        // Registrazione dell'handler per il form di inserimento traccia (T1.3)
-        this.mainFrame.addSubmitListener(new AddTrackHandler());
+        this.playlistManager = new PlaylistManager();
+        // Passiamo lo stesso playlistManager all'adapter
+        this.model = new CatalogModelAdapter(catalog, playlistManager);
     }
 
-    /**
-     * Inizializza il catalogo, lo carica nella View e rende visibile la
-     * finestra principale.
-     */
-    public void start() {
-        // Dati dimostrativi iniziali: mostrano la tabella già popolata e
-        // dimostrano il refresh automatico via Observer.
+    public void start(Stage primaryStage) throws IOException {
+        logger.info("Inizializzazione applicazione...");
+
+        // 1. Carica MainView fissa
+        FXMLLoader mainLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/MainView.fxml"));
+        Parent mainRoot = mainLoader.load();
+        mainViewController = mainLoader.getController();
+
+        // 2. Carica in cache TrackCatalogView
+        FXMLLoader catalogLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/TrackCatalogView.fxml"));
+        catalogRoot = catalogLoader.load();
+        catalogViewController = catalogLoader.getController();
+
+        // 3. Carica in cache PlaylistView
+        FXMLLoader playlistLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/PlaylistView.fxml"));
+        playlistRoot = playlistLoader.load();
+        playlistViewController = playlistLoader.getController();
+
+        // 4. Carica in cache HomeView
+        FXMLLoader homeLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/HomeView.fxml"));
+        homeRoot = homeLoader.load();
+
+        // 5. Carica in cache AddTrackView
+        FXMLLoader addTrackLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/AddTrackView.fxml"));
+        addTrackRoot = addTrackLoader.load();
+
+        // Registra l'observer per l'aggiornamento automatico in tempo reale
+        model.addObserver(catalogViewController);
+
+        // Handler eliminazione traccia
+        catalogViewController.addRemoveTrackListener(track -> {
+            if (track != null) {
+                boolean confirmed = showConfirmDialog(
+                    "Sei sicuro di voler rimuovere la traccia: " + track.getTitle() + "?",
+                    "Conferma Rimozione"
+                );
+                if (confirmed) {
+                    model.removeTrack(track);
+                }
+            }
+        });
+
         seedDemoData();
 
-        // Caricamento iniziale del catalogo nella View tabellare.
-        catalogController.loadCatalog();
+        // Collega i pulsanti della Sidebar
+        mainViewController.setNavigationListeners(
+            () -> mainViewController.setView(homeRoot), // Mostra la home in cache
+            this::showCatalogView                       // Mostra il catalogo standard
+        );
 
-        mainFrame.setVisible(true);
+        mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
+
+        updatePlaylistsDisplay();
+
+        // Mostra la Home all'avvio
+        mainViewController.setView(homeRoot);
+
+        Scene scene = new Scene(mainRoot, 900, 700);
+        primaryStage.setTitle("Music Playlist Manager");
+        primaryStage.setScene(scene);
+        primaryStage.show();
+
+        logger.info("Applicazione avviata correttamente.");
     }
 
-    /**
-     * Inserisce alcune tracce di esempio nel Model per popolare la tabella
-     * all'avvio dell'applicazione.
-     */
+    private void showCatalogView() {
+        BorderPane catalogLayout = new BorderPane();
+        HBox topBar = new HBox(10);
+        topBar.setStyle("-fx-padding: 10; -fx-alignment: center-left; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;");
+        
+        Button btnAddTrack = new Button("➕ Aggiungi Traccia");
+        btnAddTrack.setStyle("-fx-font-size: 12; -fx-padding: 8;");
+        btnAddTrack.setOnAction(event -> showAddTrackForm());
+        topBar.getChildren().add(btnAddTrack);
+        
+        catalogLayout.setTop(topBar);
+        catalogLayout.setCenter(catalogViewController.getTrackTable());
+        
+        mainViewController.setView(catalogLayout);
+    }
+
+    private void showAddTrackForm() {
+        mainViewController.setSubmitListener(new AddTrackHandler());
+
+        javafx.scene.control.TextField titleField = (javafx.scene.control.TextField) addTrackRoot.lookup("#titleField");
+        javafx.scene.control.TextField authorField = (javafx.scene.control.TextField) addTrackRoot.lookup("#authorField");
+        javafx.scene.control.TextField durationField = (javafx.scene.control.TextField) addTrackRoot.lookup("#durationField");
+        javafx.scene.control.TextField genreField = (javafx.scene.control.TextField) addTrackRoot.lookup("#genreField");
+        javafx.scene.control.TextField yearField = (javafx.scene.control.TextField) addTrackRoot.lookup("#yearField");
+        javafx.scene.control.Button submitButton = (javafx.scene.control.Button) addTrackRoot.lookup("#submitButton");
+        
+        javafx.scene.control.Button btnCancel = (javafx.scene.control.Button) addTrackRoot.lookup("#btnCancel");
+        if (btnCancel != null) {
+            btnCancel.setOnAction(event -> {
+                mainViewController.clearFields();
+                showCatalogView();
+            });
+        }
+        
+        mainViewController.injectFormFields(titleField, authorField, durationField, genreField, yearField, submitButton);
+        mainViewController.setView(addTrackRoot);
+        
+    }
+
+    private void updatePlaylistsDisplay() {
+        List<String> playlistNames = playlistManager.getAllPlaylists()
+            .stream()
+            .map(p -> p.getName())
+            .collect(Collectors.toList());
+        mainViewController.updatePlaylists(playlistNames);
+        
+        mainViewController.setPlaylistSelectionListener(this::showPlaylistView);
+    }
+
+    private void handleCreatePlaylist() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Crea Nuova Playlist");
+        dialog.setHeaderText(null);
+        dialog.setContentText("Nome della nuova playlist:");
+        
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(playlistName -> {
+            try {
+                model.createPlaylist(playlistName);
+                updatePlaylistsDisplay();
+                mainViewController.showMessage("Playlist '" + playlistName + "' creata con successo!", "Successo");
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Creazione Playlist");
+            }
+        });
+    }
+
+    private void showPlaylistView(String playlistName) {
+        playlistViewController.setPlaylistName(playlistName);
+        List<Track> playlistTracks = model.getTracksFromPlaylist(playlistName);
+        playlistViewController.displayPlaylistTracks(playlistTracks);
+        
+        playlistViewController.setAddTracksListener(() -> showCatalogForPlaylistSelection(playlistName));
+        mainViewController.setView(playlistRoot);
+    }
+
+    private void showCatalogForPlaylistSelection(String playlistName) {
+        catalogViewController.displayTracks(model.getAllTracks());
+        catalogViewController.enableMultiSelectMode();
+        
+        BorderPane catalogLayout = new BorderPane();
+        HBox topBar = new HBox(10);
+        topBar.setStyle("-fx-padding: 10; -fx-alignment: center-left; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;");
+        
+        Button btnConfirmAdd = new Button("✓ Conferma aggiunta alla playlist: " + playlistName);
+        btnConfirmAdd.setStyle("-fx-font-size: 12; -fx-padding: 8;");
+        topBar.getChildren().add(btnConfirmAdd);
+        
+        catalogLayout.setTop(topBar);
+        catalogLayout.setCenter(catalogViewController.getTrackTable());
+        mainViewController.setView(catalogLayout);
+        
+        btnConfirmAdd.setOnAction(event -> {
+            List<Track> selectedTracks = catalogViewController.getSelectedTracks();
+            if (selectedTracks.isEmpty()) {
+                mainViewController.showError("Seleziona almeno una traccia da aggiungere", "Avviso");
+            } else {
+                List<Track> ignored = model.addTracksToPlaylist(playlistName, selectedTracks);
+                showPlaylistView(playlistName);
+                
+                if (!ignored.isEmpty()) {
+                    StringBuilder duplicateList = new StringBuilder();
+                    for (Track track : ignored) {
+                        if (track != null) {
+                            duplicateList.append("• ").append(track.getTitle()).append(" — ").append(track.getAuthor()).append("\n");
+                        }
+                    }
+                    mainViewController.showMessage(
+                        "Attenzione: Le seguenti tracce erano già presenti nella playlist:\n" + duplicateList.toString(),
+                        "Avviso Duplicati"
+                    );
+                } else {
+                    mainViewController.showMessage("Tracce aggiunte con successo alla playlist!", "Successo");
+                }
+            }
+        });
+    }
+
     private void seedDemoData() {
         model.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
         model.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
         model.addTrack("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991);
     }
 
-    /**
-     * Inner class che funge da Handler del Controller per l'inserimento
-     * di una nuova traccia musicale nel catalogo.
-     */
-    private class AddTrackHandler implements ActionListener {
+    private boolean showConfirmDialog(String message, String title) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+
+    public Parent getCatalogRoot() {
+        return catalogRoot;
+    }
+
+    private class AddTrackHandler implements MainViewController.SubmitTrackListener {
         @Override
-        public void actionPerformed(ActionEvent e) {
-            // 1. Raccolta dati grezzi dalla View
-            String title = mainFrame.getTitleInput();
-            String author = mainFrame.getAuthorInput();
-            String durationStr = mainFrame.getDurationInput();
-            String genre = mainFrame.getGenreInput();
-            String yearStr = mainFrame.getYearInput();
+        public void onSubmit() {
+            String title = mainViewController.getTitleInput();
+            String author = mainViewController.getAuthorInput();
+            String durationStr = mainViewController.getDurationInput();
+            String genre = mainViewController.getGenreInput();
+            String yearStr = mainViewController.getYearInput();
 
             try {
-                // Parsing dei campi numerici
                 int duration = Integer.parseInt(durationStr.trim());
                 int year = Integer.parseInt(yearStr.trim());
 
-                // 2. Traduzione dell'evento in invocazioni sul Model.
-                // Passa per l'Adapter: notifica gli observer -> la tabella del
-                // catalogo si aggiorna automaticamente con la nuova traccia.
                 model.addTrack(title, author, duration, genre, year);
-
-                // 3. Notifica di successo e pulizia form
-                mainFrame.showMessage("Traccia inserita con successo nel catalogo!", "Successo", JOptionPane.INFORMATION_MESSAGE);
-                mainFrame.clearFields();
-
+                mainViewController.showMessage("Traccia inserita con successo nel catalogo!", "Successo");
+                mainViewController.clearFields();
+                showCatalogView();
             } catch (NumberFormatException ex) {
-                // Gestione errori di conversione formato (Controller)
-                mainFrame.showMessage("Attenzione: Durata e Anno devono essere valori numerici interi.", 
-                                      "Errore di Formato", 
-                                      JOptionPane.WARNING_MESSAGE);
-            } catch (IllegalArgumentException ex) {
-                // Cattura eccezioni sollevate dal Model (validazione e duplicati) impedendo crash
-                mainFrame.showMessage(ex.getMessage(), 
-                                      "Errore di Inserimento", 
-                                      JOptionPane.ERROR_MESSAGE);
+                mainViewController.showError("Attenzione: Durata e Anno devono essere valori numerici interi.", "Errore di Formato");
             }
         }
     }

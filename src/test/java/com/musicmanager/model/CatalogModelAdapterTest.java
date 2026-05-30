@@ -1,49 +1,47 @@
 package com.musicmanager.model;
 
-import com.musicmanager.model.entities.Catalog;
-import com.musicmanager.model.entities.ProxyTrack;
-import com.musicmanager.model.entities.Track;
+import java.util.ArrayList;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import com.musicmanager.model.entities.Catalog;
+import com.musicmanager.model.entities.ProxyTrack;
+import com.musicmanager.model.entities.Track;
 
 /**
  * Test suite per {@link CatalogModelAdapter}.
- *
- * <p>Verifica che l'adapter (1) esponga correttamente le tracce del
- * {@link Catalog} come {@link Track} verso il layer di presentazione, e
- * (2) gestisca il pattern Observer assente nel {@code Catalog}, notificando
- * gli observer ad ogni mutazione dello stato (aggiunta, rimozione,
- * aggiornamento).</p>
- *
- * <p>Si usa un {@code Catalog} reale (l'adapter è un wrapper sottile, non
- * ha senso mockarlo) e un mock Mockito per {@link CatalogObserver}.
- * I test seguono il pattern AAA (Arrange-Act-Assert).</p>
- *
- * @version 1.0.0
- * @since Sprint 1 — integrazione US-01 + US-02
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CatalogModelAdapter Test Suite")
-class CatalogModelAdapterTest {
+public class CatalogModelAdapterTest {
 
     private Catalog catalog;
+    private PlaylistManager playlistManager;
     private CatalogModelAdapter adapter;
 
     @BeforeEach
-    void setUp() {
+    public void setUp() {
         catalog = new Catalog();
-        adapter = new CatalogModelAdapter(catalog);
+        playlistManager = new PlaylistManager();
+        adapter = new CatalogModelAdapter(catalog, playlistManager);
     }
 
     // =========================================================================
@@ -52,12 +50,20 @@ class CatalogModelAdapterTest {
 
     @Nested
     @DisplayName("Constructor")
-    class ConstructorTests {
+    public class ConstructorTests {
 
         @Test
         @DisplayName("dovrebbe lanciare NullPointerException se il Catalog è null")
-        void constructor_shouldThrowIfCatalogIsNull() {
-            assertThrows(NullPointerException.class, () -> new CatalogModelAdapter(null));
+        public void constructor_shouldThrowIfCatalogIsNull() {
+            Exception ex = assertThrows(NullPointerException.class, () -> new CatalogModelAdapter(null, playlistManager));
+            assertNotNull(ex);
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare NullPointerException se il PlaylistManager è null")
+        public void constructor_shouldThrowIfPlaylistManagerIsNull() {
+            Exception ex = assertThrows(NullPointerException.class, () -> new CatalogModelAdapter(catalog, null));
+            assertNotNull(ex);
         }
     }
 
@@ -67,24 +73,21 @@ class CatalogModelAdapterTest {
 
     @Nested
     @DisplayName("getAllTracks()")
-    class GetAllTracksTests {
+    public class GetAllTracksTests {
 
         @Test
         @DisplayName("dovrebbe restituire una lista vuota per un catalogo nuovo")
-        void getAllTracks_emptyCatalog_returnsEmptyList() {
+        public void getAllTracks_emptyCatalog_returnsEmptyList() {
             assertTrue(adapter.getAllTracks().isEmpty());
         }
 
         @Test
         @DisplayName("dovrebbe esporre le tracce del Catalog come Track con i getter di dominio corretti")
-        void getAllTracks_exposesDomainTrackGetters() {
-            // Arrange
+        public void getAllTracks_exposesDomainTrackGetters() {
             catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
 
-            // Act
             List<Track> tracks = adapter.getAllTracks();
 
-            // Assert
             assertEquals(1, tracks.size());
             Track track = tracks.get(0);
             assertEquals("Bohemian Rhapsody", track.getTitle());
@@ -96,20 +99,19 @@ class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("dovrebbe riflettere tutte le tracce presenti nel catalogo")
-        void getAllTracks_returnsAllTracks() {
-            // Arrange
+        public void getAllTracks_returnsAllTracks() {
             catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
             catalog.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Act & Assert
             assertEquals(2, adapter.getAllTracks().size());
         }
 
         @Test
         @DisplayName("dovrebbe restituire una lista non modificabile")
-        void getAllTracks_returnsUnmodifiableList() {
+        public void getAllTracks_returnsUnmodifiableList() {
             List<Track> tracks = adapter.getAllTracks();
-            assertThrows(UnsupportedOperationException.class, () -> tracks.add(null));
+            Exception ex = assertThrows(UnsupportedOperationException.class, () -> tracks.add(null));
+            assertNotNull(ex);
         }
     }
 
@@ -119,46 +121,38 @@ class CatalogModelAdapterTest {
 
     @Nested
     @DisplayName("addTrack()")
-    class AddTrackTests {
+    public class AddTrackTests {
 
         @Test
         @DisplayName("dovrebbe delegare al Catalog rendendo la traccia visibile in getAllTracks()")
-        void addTrack_delegatesToCatalog() {
-            // Act
+        public void addTrack_delegatesToCatalog() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Assert
             assertEquals(1, adapter.getAllTracks().size());
             assertEquals("Billie Jean", adapter.getAllTracks().get(0).getTitle());
         }
 
         @Test
         @DisplayName("dovrebbe notificare gli observer registrati una volta per aggiunta")
-        void addTrack_notifiesRegisteredObservers() {
-            // Arrange
+        public void addTrack_notifiesRegisteredObservers() {
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
-            // Act
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Assert
             verify(observer, times(1)).onCatalogUpdated(anyList());
         }
 
         @Test
         @DisplayName("la notifica dovrebbe contenere lo stato aggiornato del catalogo")
-        void addTrack_notificationCarriesUpdatedState() {
-            // Arrange
+        public void addTrack_notificationCarriesUpdatedState() {
             @SuppressWarnings("unchecked")
             ArgumentCaptor<List<Track>> captor = ArgumentCaptor.forClass(List.class);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
-            // Act
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Assert
             verify(observer).onCatalogUpdated(captor.capture());
             List<Track> notified = captor.getValue();
             assertEquals(1, notified.size());
@@ -167,15 +161,14 @@ class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("in caso di traccia duplicata non dovrebbe modificare lo stato né notificare")
-        void addTrack_duplicate_doesNotMutateNorNotify() {
-            // Arrange
+        public void addTrack_duplicate_doesNotMutateNorNotify() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
-            // Act & Assert — il Catalog rifiuta i duplicati
-            assertThrows(IllegalArgumentException.class,
+            Exception ex = assertThrows(IllegalArgumentException.class,
                     () -> adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982));
+            assertNotNull(ex);
             assertEquals(1, adapter.getAllTracks().size());
             verify(observer, never()).onCatalogUpdated(anyList());
         }
@@ -187,26 +180,22 @@ class CatalogModelAdapterTest {
 
     @Nested
     @DisplayName("removeTrack()")
-    class RemoveTrackTests {
+    public class RemoveTrackTests {
 
         @Test
         @DisplayName("dovrebbe delegare al Catalog rimuovendo la traccia da getAllTracks()")
-        void removeTrack_delegatesToCatalog() {
-            // Arrange — la traccia recuperata è la stessa istanza presente nel Catalog
+        public void removeTrack_delegatesToCatalog() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             Track track = adapter.getAllTracks().get(0);
 
-            // Act
             adapter.removeTrack(track);
 
-            // Assert — il metodo corretto del Catalog è stato invocato: la traccia non c'è più
             assertTrue(adapter.getAllTracks().isEmpty());
         }
 
         @Test
         @DisplayName("dovrebbe notificare gli observer una sola volta con lo stato aggiornato")
-        void removeTrack_notifiesObserversWithUpdatedState() {
-            // Arrange
+        public void removeTrack_notifiesObserversWithUpdatedState() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
             Track toRemove = adapter.getAllTracks().get(0);
@@ -217,10 +206,8 @@ class CatalogModelAdapterTest {
             @SuppressWarnings("unchecked")
             ArgumentCaptor<List<Track>> captor = ArgumentCaptor.forClass(List.class);
 
-            // Act
             adapter.removeTrack(toRemove);
 
-            // Assert
             verify(observer, times(1)).onCatalogUpdated(captor.capture());
             List<Track> notified = captor.getValue();
             assertEquals(1, notified.size());
@@ -229,30 +216,25 @@ class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("non dovrebbe mutare lo stato né notificare se la traccia non è nel catalogo")
-        void removeTrack_absentTrack_doesNotMutateNorNotify() {
-            // Arrange
+        public void removeTrack_absentTrack_doesNotMutateNorNotify() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
-            // Act — traccia mai inserita nel catalogo
             Track absent = new ProxyTrack("Imagine", "John Lennon", 183, "Rock", 1971, null);
             adapter.removeTrack(absent);
 
-            // Assert
             assertEquals(1, adapter.getAllTracks().size());
             verify(observer, never()).onCatalogUpdated(anyList());
         }
 
         @Test
         @DisplayName("removeTrack(null) dovrebbe essere un no-op senza notifica né eccezioni")
-        void removeTrack_null_isNoOp() {
-            // Arrange
+        public void removeTrack_null_isNoOp() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
 
-            // Act & Assert
             assertDoesNotThrow(() -> adapter.removeTrack(null));
             assertEquals(1, adapter.getAllTracks().size());
             verify(observer, never()).onCatalogUpdated(anyList());
@@ -260,14 +242,10 @@ class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("la notifica dovrebbe essere sicura rispetto alla modifica concorrente degli observer (thread-safe)")
-        void removeTrack_notificationIsSafeAgainstConcurrentObserverModification() {
-            // Arrange
+        public void removeTrack_notificationIsSafeAgainstConcurrentObserverModification() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
             Track toRemove = adapter.getAllTracks().get(0);
 
-            // Observer che si de-registra DURANTE la notifica: la lista interna è
-            // una CopyOnWriteArrayList, quindi l'iterazione non deve lanciare
-            // ConcurrentModificationException.
             CatalogObserver selfRemoving = new CatalogObserver() {
                 @Override
                 public void onCatalogUpdated(List<Track> tracks) {
@@ -276,64 +254,133 @@ class CatalogModelAdapterTest {
             };
             adapter.addObserver(selfRemoving);
 
-            // Act & Assert
             assertDoesNotThrow(() -> adapter.removeTrack(toRemove));
         }
     }
+    // =========================================================================
+    // addTracksToPlaylist() — business logic validation
+    // =========================================================================
 
+    @Nested
+    @DisplayName("addTracksToPlaylist()")
+    public class AddTracksToPlaylistTests {
+
+        private String playlistName;
+
+        @BeforeEach
+        public void setUpPlaylist() {
+            playlistName = "Rock Classics";
+            adapter.createPlaylist(playlistName);
+            // Inseriamo una traccia nel catalogo generale da usare nei test
+            catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+        }
+
+        @Test
+        @DisplayName("dovrebbe aggiungere correttamente una traccia valida alla playlist")
+        public void addTracks_validTrack_shouldAnimatePlaylist() {
+            // Arrange
+            Track track = adapter.getAllTracks().get(0);
+            List<Track> toAdd = List.of(track);
+
+            // Act
+            List<Track> ignored = adapter.addTracksToPlaylist(playlistName, toAdd);
+
+            // Assert
+            List<Track> playlistTracks = adapter.getTracksFromPlaylist(playlistName);
+            assertEquals(1, playlistTracks.size(), "La playlist dovrebbe contenere 1 traccia");
+            assertEquals("Bohemian Rhapsody", playlistTracks.get(0).getTitle());
+            assertTrue(ignored.isEmpty(), "Nessuna traccia avrebbe dovuto essere ignorata");
+        }
+
+        @Test
+        @DisplayName("dovrebbe ignorare e tracciare un elemento null senza crashare")
+        public void addTracks_nullTrack_shouldBeIgnoredAndReturned() {
+            // Arrange
+            List<Track> toAdd = new ArrayList<>();
+            toAdd.add(null); // Aggiungiamo un elemento esplicitamente null
+
+            // Act
+            List<Track> ignored = adapter.addTracksToPlaylist(playlistName, toAdd);
+
+            // Assert
+            List<Track> playlistTracks = adapter.getTracksFromPlaylist(playlistName);
+            assertTrue(playlistTracks.isEmpty(), "La playlist dovrebbe essere rimasta vuota");
+            assertEquals(1, ignored.size(), "Dovrebbe esserci un elemento nella lista degli ignorati");
+            assertNull(ignored.get(0), "L'elemento ignorato deve essere null");
+        }
+
+        @Test
+        @DisplayName("dovrebbe impedire l'inserimento di tracce duplicate nella stessa playlist")
+        public void addTracks_duplicateTrack_shouldIgnoreTheDuplicate() {
+            // Arrange
+            Track track = adapter.getAllTracks().get(0);
+            
+            // Forziamo una prima aggiunta per popolare la playlist
+            adapter.addTracksToPlaylist(playlistName, List.of(track));
+
+            // Proviamo a riaggiungere la stessa identica traccia (Duplicato)
+            List<Track> toAddAgain = List.of(track);
+
+            // Act
+            List<Track> ignored = adapter.addTracksToPlaylist(playlistName, toAddAgain);
+
+            // Assert
+            List<Track> playlistTracks = adapter.getTracksFromPlaylist(playlistName);
+            assertEquals(1, playlistTracks.size(), "La playlist non deve raddoppiare la traccia duplicata");
+            assertEquals(1, ignored.size(), "La traccia duplicata deve essere stata respinta e contata");
+            assertEquals("Bohemian Rhapsody", ignored.get(0).getTitle(), "La traccia ignorata deve essere quella duplicata");
+        }
+    }
+    
     // =========================================================================
     // Gestione observer
     // =========================================================================
 
     @Nested
     @DisplayName("Gestione observer")
-    class ObserverManagementTests {
+    public class ObserverManagementTests {
 
         @Test
         @DisplayName("addObserver(null) dovrebbe lanciare NullPointerException")
-        void addObserver_null_throws() {
-            assertThrows(NullPointerException.class, () -> adapter.addObserver(null));
+        public void addObserver_null_throws() {
+            Exception ex = assertThrows(NullPointerException.class, () -> adapter.addObserver(null));
+            assertNotNull(ex);
         }
 
         @Test
         @DisplayName("removeObserver(null) dovrebbe lanciare NullPointerException")
-        void removeObserver_null_throws() {
-            assertThrows(NullPointerException.class, () -> adapter.removeObserver(null));
+        public void removeObserver_null_throws() {
+            Exception ex = assertThrows(NullPointerException.class, () -> adapter.removeObserver(null));
+            assertNotNull(ex);
         }
 
         @Test
         @DisplayName("non dovrebbe notificare un observer dopo la sua rimozione")
-        void removedObserver_isNotNotified() {
-            // Arrange
+        public void removedObserver_isNotNotified() {
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
             adapter.removeObserver(observer);
 
-            // Act
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Assert
             verify(observer, never()).onCatalogUpdated(anyList());
         }
 
         @Test
         @DisplayName("dovrebbe proteggere dai duplicati: un observer registrato due volte è notificato una sola volta")
-        void duplicateObserver_isNotifiedOnce() {
-            // Arrange
+        public void duplicateObserver_isNotifiedOnce() {
             CatalogObserver observer = mock(CatalogObserver.class);
             adapter.addObserver(observer);
-            adapter.addObserver(observer); // registrazione duplicata: deve essere ignorata
+            adapter.addObserver(observer);
 
-            // Act
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
 
-            // Assert
             verify(observer, times(1)).onCatalogUpdated(anyList());
         }
 
         @Test
         @DisplayName("removeObserver su un observer mai registrato non dovrebbe lanciare eccezioni")
-        void removeObserver_unknown_isSilentlyIgnored() {
+        public void removeObserver_unknown_isSilentlyIgnored() {
             CatalogObserver observer = mock(CatalogObserver.class);
             assertDoesNotThrow(() -> adapter.removeObserver(observer));
         }

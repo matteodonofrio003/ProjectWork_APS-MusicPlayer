@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+    
+    <!-- TOP: Titolo della sezione -->
+    <top>
+        <VBox style="-fx-padding: 20; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;">
+            <Label text="🏠 HOME" 
+                   style="-fx-font-size: 28; -fx-font-weight: bold; -fx-text-fill: #333;" />
+            <Label text="Benvenuto in Music Playlist Manager" 
+                   style="-fx-font-size: 14; -fx-text-fill: #666; -fx-padding: 5 0 0 0;" />
+        </VBox>
+    </top>
+    
+    <!-- CENTER: Schede informative -->
+    <center>
+        <HBox spacing="20.0" style="-fx-padding: 20;">
+            
+            <!-- Scheda 1: Brani più riprodotti -->
+            <VBox style="-fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-background-color: #f9f9f9; -fx-border-radius: 5;">
+                <padding>
+                    <Insets top="15.0" right="15.0" bottom="15.0" left="15.0" />
+                </padding>
+                <Label text="🎵 BRANI PIÙ RIPRODOTTI" 
+                       style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
+                <Label text="Scopri i tuoi brani preferiti" 
+                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 0 0;" />
+                <Label text="(Sezione in sviluppo)" 
+                       style="-fx-font-size: 11; -fx-text-fill: #999; -fx-padding: 5 0 0 0;" />
+                <HBox prefHeight="80.0" style="-fx-alignment: center; -fx-padding: 20;" />
+            </VBox>
+            
+            <!-- Scheda 2: Playlist più riprodotte -->
+            <VBox style="-fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-background-color: #f9f9f9; -fx-border-radius: 5;">
+                <padding>
+                    <Insets top="15.0" right="15.0" bottom="15.0" left="15.0" />
+                </padding>
+                <Label text="📋 PLAYLIST PIÙ RIPRODOTTE" 
+                       style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
+                <Label text="Le tue playlist preferite" 
+                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 0 0;" />
+                <Label text="(Sezione in sviluppo)" 
+                       style="-fx-font-size: 11; -fx-text-fill: #999; -fx-padding: 5 0 0 0;" />
+                <HBox prefHeight="80.0" style="-fx-alignment: center; -fx-padding: 20;" />
+            </VBox>
+            
+        </HBox>
+    </center>
+    
+</BorderPane>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="700.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/21" 
+            xmlns:fx="http://javafx.com/fxml/1" 
+            fx:controller="com.musicmanager.controller.MainViewController">
+    
+    <!-- LEFT: Sidebar di navigazione -->
+    <left>
+        <VBox spacing="10.0" style="-fx-border-color: #e0e0e0; -fx-border-width: 0 1 0 0; -fx-background-color: #f5f5f5;">
+            <padding>
+                <Insets top="15.0" right="15.0" bottom="15.0" left="15.0" />
+            </padding>
+            
+            <!-- Pulsanti di navigazione -->
+            <Button fx:id="btnHome" text="🏠 HOME" prefWidth="180.0" 
+                    style="-fx-padding: 10; -fx-font-size: 12;" />
+            
+            <Button fx:id="btnCatalog" text="🎵 CATALOGO" prefWidth="180.0" 
+                    style="-fx-padding: 10; -fx-font-size: 12;" />
+            
+            <!-- Sezione Playlist -->
+            <Label text="PLAYLISTS" 
+                   style="-fx-font-size: 13; -fx-font-weight: bold; -fx-text-fill: #333;" />
+            
+            <!-- Lista dinamica delle playlist -->
+            <ListView fx:id="playlistListView" prefHeight="300.0" prefWidth="180.0" />
+            
+            <!-- Pulsante per creare nuova playlist -->
+            <Button fx:id="btnCreatePlaylist" text="+ Crea Playlist" prefWidth="180.0" 
+                    style="-fx-padding: 10; -fx-font-size: 11; -fx-text-fill: #0066cc;" />
+            
+        </VBox>
+    </left>
+    
+    <!-- CENTER: Contenitore per le viste intercambiabili -->
+    <center>
+        <BorderPane fx:id="catalogContainer" style="-fx-border-color: #e0e0e0; -fx-border-width: 1;">
+            <!-- Le viste vengono inserite qui dinamicamente -->
+        </BorderPane>
+    </center>
+    
+</BorderPane>
