@@ -95,8 +95,8 @@ public class Bootstrapper {
 
         // Collega i pulsanti della Sidebar
         mainViewController.setNavigationListeners(
-            () -> mainViewController.setView(homeRoot), // Mostra la home in cache
-            this::showCatalogView                       // Mostra il catalogo standard
+            () -> { mainViewController.clearActivePlaylist(); mainViewController.setView(homeRoot); },
+            () -> { mainViewController.clearActivePlaylist(); showCatalogView(); }
         );
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
@@ -182,11 +182,28 @@ public class Bootstrapper {
     }
 
     private void showPlaylistView(String playlistName) {
+        mainViewController.setActivePlaylist(playlistName);
         playlistViewController.setPlaylistName(playlistName);
         List<Track> playlistTracks = model.getTracksFromPlaylist(playlistName);
         playlistViewController.displayPlaylistTracks(playlistTracks);
-        
+
         playlistViewController.setAddTracksListener(() -> showCatalogForPlaylistSelection(playlistName));
+
+        playlistViewController.setRemoveTrackListener(track -> {
+            boolean confirmed = showConfirmDialog(
+                "Rimuovere \"" + track.getTitle() + "\" dalla playlist?",
+                "Conferma Rimozione"
+            );
+            if (confirmed) {
+                try {
+                    model.removeTrackFromPlaylist(playlistName, track);
+                    showPlaylistView(playlistName);
+                } catch (IllegalArgumentException ex) {
+                    mainViewController.showError(ex.getMessage(), "Errore Rimozione");
+                }
+            }
+        });
+
         mainViewController.setView(playlistRoot);
     }
 

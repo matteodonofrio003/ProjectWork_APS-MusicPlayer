@@ -9,6 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -40,6 +41,7 @@ public class MainViewController {
     private Button submitButton;
 
     private SubmitTrackListener submitListener;
+    private String activePlaylistName = null;
 
     @FXML
     public void initialize() {
@@ -105,10 +107,52 @@ public class MainViewController {
         }
     }
 
+    /**
+     * Aggiorna la lista delle playlist nella sidebar.
+     * Applica una CellFactory che evidenzia la playlist attualmente attiva.
+     *
+     * @param playlistNames la lista dei nomi delle playlist da visualizzare
+     */
     public void updatePlaylists(List<String> playlistNames) {
         if (playlistListView != null && playlistNames != null) {
             playlistListView.getItems().setAll(playlistNames);
+            playlistListView.setCellFactory(lv -> new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setStyle("");
+                    } else {
+                        setText(item);
+                        if (item.equals(activePlaylistName)) {
+                            setStyle("-fx-background-color: #3d5a99; -fx-text-fill: white; -fx-font-weight: bold;");
+                        } else {
+                            setStyle("");
+                        }
+                    }
+                }
+            });
         }
+    }
+
+    /**
+     * Imposta la playlist attiva evidenziandola nella sidebar.
+     *
+     * @param playlistName il nome della playlist da evidenziare, o {@code null} per deselezionare
+     */
+    public void setActivePlaylist(String playlistName) {
+        this.activePlaylistName = playlistName;
+        if (playlistListView != null) {
+            playlistListView.refresh();
+        }
+    }
+
+    /**
+     * Deseleziona la playlist attiva, rimuovendo l'evidenziazione dalla sidebar.
+     */
+    public void clearActivePlaylist() {
+        setActivePlaylist(null);
     }
 
     public void setPlaylistSelectionListener(PlaylistSelectionListener listener) {

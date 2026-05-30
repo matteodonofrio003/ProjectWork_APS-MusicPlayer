@@ -5,6 +5,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -332,6 +333,93 @@ public class CatalogModelAdapterTest {
         }
     }
     
+    // =========================================================================
+    // removeTrackFromPlaylist() — T7.2
+    // =========================================================================
+
+    @Nested
+    @DisplayName("removeTrackFromPlaylist()")
+    public class RemoveTrackFromPlaylistTests {
+
+        private String playlistName;
+
+        @BeforeEach
+        public void setUpPlaylist() {
+            playlistName = "My Playlist";
+            adapter.createPlaylist(playlistName);
+            catalog.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+        }
+
+        @Test
+        @DisplayName("dovrebbe rimuovere la traccia e restituire true se presente nella playlist")
+        public void removeTrack_present_shouldReturnTrue() {
+            Track track = adapter.getAllTracks().get(0);
+            adapter.addTracksToPlaylist(playlistName, List.of(track));
+
+            boolean result = adapter.removeTrackFromPlaylist(playlistName, track);
+
+            assertTrue(result, "La rimozione deve restituire true");
+            assertTrue(adapter.getTracksFromPlaylist(playlistName).isEmpty(),
+                    "La playlist deve essere vuota dopo la rimozione");
+        }
+
+        @Test
+        @DisplayName("dovrebbe restituire false se la playlist è vuota (traccia non presente)")
+        public void removeTrack_emptyPlaylist_shouldReturnFalse() {
+            Track track = adapter.getAllTracks().get(0);
+
+            boolean result = adapter.removeTrackFromPlaylist(playlistName, track);
+
+            assertFalse(result, "La playlist è vuota: deve restituire false senza eccezioni");
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se playlistName è null")
+        public void removeTrack_nullPlaylistName_shouldThrow() {
+            Track track = adapter.getAllTracks().get(0);
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.removeTrackFromPlaylist(null, track));
+        }
+
+        @Test
+        @DisplayName("dovrebbe restituire false se la traccia non è nella playlist")
+        public void removeTrack_absent_shouldReturnFalse() {
+            Track inPlaylist = adapter.getAllTracks().get(0);
+            adapter.addTracksToPlaylist(playlistName, List.of(inPlaylist));
+
+            catalog.addTrack("Imagine", "John Lennon", 183, "Soft Rock", 1971);
+            Track notInPlaylist = adapter.getAllTracks().get(1);
+
+            boolean result = adapter.removeTrackFromPlaylist(playlistName, notInPlaylist);
+
+            assertFalse(result, "Deve restituire false per traccia assente");
+            assertEquals(1, adapter.getTracksFromPlaylist(playlistName).size(),
+                    "La playlist non deve essere modificata");
+        }
+
+        @Test
+        @DisplayName("removeTrackFromPlaylist con track null deve essere un no-op e restituire false")
+        public void removeTrack_null_shouldReturnFalse() {
+            Track track = adapter.getAllTracks().get(0);
+            adapter.addTracksToPlaylist(playlistName, List.of(track));
+
+            boolean result = adapter.removeTrackFromPlaylist(playlistName, null);
+
+            assertFalse(result);
+            assertEquals(1, adapter.getTracksFromPlaylist(playlistName).size());
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se la playlist non esiste")
+        public void removeTrack_unknownPlaylist_shouldThrow() {
+            Track track = adapter.getAllTracks().get(0);
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.removeTrackFromPlaylist("Inesistente", track));
+        }
+    }
+
     // =========================================================================
     // Gestione observer
     // =========================================================================
