@@ -236,6 +236,26 @@ public class Bootstrapper {
         model.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
         model.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
         model.addTrack("Smells Like Teen Spirit", "Nirvana", 301, "Grunge", 1991);
+        model.addTrack("Imagine", "John Lennon", 183, "Soft Rock", 1971);
+        model.addTrack("Hotel California", "Eagles", 390, "Rock", 1976);
+        model.addTrack("Like a Rolling Stone", "Bob Dylan", 369, "Folk Rock", 1965);
+        model.addTrack("Hey Jude", "The Beatles", 431, "Rock", 1968);
+    
+        model.createPlaylist("My Playlist");
+        model.createPlaylist("Rock Classics");
+        
+        List<Track> allTracks = model.getAllTracks();
+
+        if(allTracks.size() >= 3) {
+            model.addTracksToPlaylist("My Playlist", allTracks.subList(0, 3));
+        }
+        for (Track track : allTracks) {
+            if (track.getGenre().equalsIgnoreCase("Rock")) {
+                model.addTracksToPlaylist("Rock Classics", List.of(track));
+            }
+        }
+
+        model.createPlaylist("Empty playlist");
     }
 
     private boolean showConfirmDialog(String message, String title) {
