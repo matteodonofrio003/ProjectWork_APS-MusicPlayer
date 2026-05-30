@@ -31,4 +31,8 @@ public class ProxyTrack extends TrackBase {
         // al prossimo play(), garantendo la coerenza del pattern Proxy.
         this.realTrack = null;
     }
+
+    public String getTextFilePath() {
+        return textFilePath;
+    }
 }

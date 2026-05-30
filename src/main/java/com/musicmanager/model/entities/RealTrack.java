@@ -22,4 +22,8 @@ public class RealTrack extends TrackBase {
     public void play() {
         System.out.println("In riproduzione la traccia reale: " + getTitle() + " - " + getAuthor());
     }
+
+    public byte[] getAudioData() {
+        return audioData;
+    }
 }
