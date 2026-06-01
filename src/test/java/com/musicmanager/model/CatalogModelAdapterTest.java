@@ -375,6 +375,7 @@ public class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("dovrebbe lanciare IllegalArgumentException se playlistName è null")
+        @SuppressWarnings("java:S2201")
         public void removeTrack_nullPlaylistName_shouldThrow() {
             Track track = adapter.getAllTracks().get(0);
 
@@ -412,6 +413,7 @@ public class CatalogModelAdapterTest {
 
         @Test
         @DisplayName("dovrebbe lanciare IllegalArgumentException se la playlist non esiste")
+        @SuppressWarnings("java:S2201")
         public void removeTrack_unknownPlaylist_shouldThrow() {
             Track track = adapter.getAllTracks().get(0);
 

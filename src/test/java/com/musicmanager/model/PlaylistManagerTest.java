@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.musicmanager.model.entities.Playlist;
 
-@SuppressWarnings({"unused", "java:S2201", "java:S1481"})
+@SuppressWarnings({"java:S1481"})
 public class PlaylistManagerTest {
 
     private PlaylistManager playlistManager;
@@ -41,7 +41,7 @@ public class PlaylistManagerTest {
         // Test che la creazione con nome null lanzi IllegalArgumentException
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> playlistManager.createPlaylist(null),
                 "La creazione di una playlist con nome null dovrebbe lanciare IllegalArgumentException");
-        // exception catturata per verifica
+        assertNotNull(exception);
         assertEquals(0, playlistManager.getPlaylistCount(),
                 "Il numero di playlist dovrebbe rimanere 0");
     }
@@ -51,7 +51,7 @@ public class PlaylistManagerTest {
         // Test che la creazione con nome vuoto lanzi IllegalArgumentException
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> playlistManager.createPlaylist(""),
                 "La creazione di una playlist con nome vuoto dovrebbe lanciare IllegalArgumentException");
-        // exception catturata per verifica
+        assertNotNull(exception);
         assertEquals(0, playlistManager.getPlaylistCount(),
                 "Il numero di playlist dovrebbe rimanere 0");
     }
@@ -61,7 +61,7 @@ public class PlaylistManagerTest {
         // Test che la creazione con nome solo spazi lanzi IllegalArgumentException
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> playlistManager.createPlaylist("   "),
                 "La creazione di una playlist con nome solo spazi dovrebbe lanciare IllegalArgumentException");
-        // exception catturata per verifica
+        assertNotNull(exception);
         assertEquals(0, playlistManager.getPlaylistCount(),
                 "Il numero di playlist dovrebbe rimanere 0");
     }
@@ -84,7 +84,7 @@ public class PlaylistManagerTest {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, 
                 () -> playlistManager.createPlaylist("Rock Playlist"),
                 "La creazione di una playlist con nome duplicato dovrebbe lanciare IllegalArgumentException");
-        // exception catturata per verifica
+        assertNotNull(exception);
         
         assertEquals(1, playlistManager.getPlaylistCount(),
                 "Il numero di playlist dovrebbe rimanere 1");
@@ -98,12 +98,12 @@ public class PlaylistManagerTest {
         IllegalArgumentException exception1 = assertThrows(IllegalArgumentException.class,
                 () -> playlistManager.createPlaylist("rock playlist"),
                 "La creazione dovrebbe riconoscere il duplicato case-insensitive");
-        // exception1 catturata per verifica
+        assertNotNull(exception1);
 
         IllegalArgumentException exception2 = assertThrows(IllegalArgumentException.class,
                 () -> playlistManager.createPlaylist("ROCK PLAYLIST"),
                 "La creazione dovrebbe riconoscere il duplicato case-insensitive");
-        // exception2 catturata per verifica
+        assertNotNull(exception2);
 
         assertEquals(1, playlistManager.getPlaylistCount(),
                 "Il numero di playlist dovrebbe rimanere 1");
@@ -141,7 +141,7 @@ public class PlaylistManagerTest {
         // Test che la rimozione di null lanzi NullPointerException
         NullPointerException exception = assertThrows(NullPointerException.class, () -> playlistManager.removePlaylist(null),
                 "La rimozione di null dovrebbe lanciare NullPointerException");
-        // exception catturata per verifica
+        assertNotNull(exception);
     }
 
     @Test
@@ -234,7 +234,7 @@ public class PlaylistManagerTest {
 
         UnsupportedOperationException exception = assertThrows(UnsupportedOperationException.class, () -> allPlaylists.add(new Playlist("New")),
                 "La lista restituita dovrebbe essere non modificabile");
-        // exception catturata per verifica
+        assertNotNull(exception);
     }
 
     @Test
