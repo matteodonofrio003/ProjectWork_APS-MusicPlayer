@@ -131,7 +131,7 @@ public class TrackCatalogViewController implements CatalogObserver {
 
     /**
      * Configura la colonna di eliminazione con pulsanti nelle righe.
-     * Crea un pulsante "🗑️" per ogni traccia che chiama il listener di rimozione.
+     * Crea un pulsante "X" per ogni traccia che chiama il listener di rimozione.
      */
     private void configureDeleteColumn() {
         // Crea una nuova colonna per i pulsanti delete
