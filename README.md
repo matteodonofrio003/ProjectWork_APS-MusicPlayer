@@ -1,6 +1,6 @@
 # Music Playlist Manager
 
-Progetto di architettura software per la gestione di playlist musicali, sviluppato seguendo il pattern **MVC** con JavaFX.
+Project Work Software Architecture Design per la gestione di playlist musicali, sviluppato seguendo il pattern **MVC** con JavaFX.
 
 ## Autori
 - Matteo D'Onofrio
@@ -49,9 +49,9 @@ src/
 | US-02 | Visualizzazione catalogo (vista tabellare)| 1     | Completata |
 | US-03 | Modifica attributi traccia               | 1      | Completata |
 | US-04 | Rimozione traccia con dialogo di conferma| 1      | Completata |
-| US-05 | Creazione playlist                       | 2      | Completata |
-| US-06 | Aggiunta traccia a playlist              | 2      | Completata |
-| US-07 | Rimozione traccia da playlist            | 2      | Completata |
+| US-05 | Creazione playlist                       | 1      | Completata |
+| US-06 | Aggiunta traccia a playlist              | 1      | Completata |
+| US-07 | Rimozione traccia da playlist            | 1      | Completata |
 
 ## Avvio
 
