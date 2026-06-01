@@ -306,6 +306,8 @@ public class Bootstrapper {
                 showCatalogView();
             } catch (NumberFormatException ex) {
                 mainViewController.showError("Attenzione: Durata e Anno devono essere valori numerici interi.", "Errore di Formato");
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore di Validazione");
             }
         }
     }
