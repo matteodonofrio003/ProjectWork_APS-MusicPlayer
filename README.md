@@ -11,8 +11,7 @@ Project Work Software Architecture Design per la gestione di playlist musicali, 
 ## Tecnologie
 - Java 17, Maven
 - JavaFX 21 con FXML (GUI)
-- SLF4J + Logback (logging)
-- JUnit 5 + Mockito (test)
+- JUnit 5
 
 ## Struttura del Progetto
 ```
