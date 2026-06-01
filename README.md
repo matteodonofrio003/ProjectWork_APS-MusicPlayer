@@ -1,7 +1,6 @@
 # Music Playlist Manager
 
-## Descrizione
-Progetto di architettura software per la gestione di playlist musicali. Il sistema permette la creazione, modifica e organizzazione di playlist con interfaccia grafica Swing, sviluppato seguendo il pattern MVC.
+Progetto di architettura software per la gestione di playlist musicali, sviluppato seguendo il pattern **MVC** con JavaFX.
 
 ## Autori
 - Matteo D'Onofrio
@@ -11,46 +10,69 @@ Progetto di architettura software per la gestione di playlist musicali. Il siste
 
 ## Tecnologie
 - Java 17, Maven
-- Swing (GUI)
-- JUnit 5 (test unitari)
+- JavaFX 21 con FXML (GUI)
+- SLF4J + Logback (logging)
+- JUnit 5 + Mockito (test)
 
 ## Struttura del Progetto
 ```
-ProjectWork_SAD-MusicPlaylistManager/
-├── src/
-│   ├── main/java/com/musicmanager/
-│   │   ├── controller/        # CatalogController, Bootstrapper
-│   │   ├── model/             # ICatalogModel, CatalogModelAdapter, CatalogObserver
-│   │   │   └── entities/      # Track, RealTrack, ProxyTrack, Catalog
-│   │   ├── view/              # MainFrame, TrackCatalogView, TrackTableModel
-│   │   └── shared/            # Constants
-│   └── test/java/com/musicmanager/
-│       ├── controller/        # CatalogControllerTest
-│       ├── model/             # CatalogTest, CatalogModelAdapterTest
-│       └── shared/            # ConstantsTest
-├── docs/
-│   ├── diagrams/
-│   ├── Documento di Architettura - Music Playlist Manager.pdf
-│   ├── Music Playlist Manager - Product Backlog.pdf
-│   └── Sprint Backlog.pdf
-└── pom.xml
+src/
+├── main/java/com/musicmanager/
+│   ├── MusicPlaylistManager.java       # Entry point
+│   ├── controller/                     # MainViewController, PlaylistViewController,
+│   │                                   # TrackCatalogViewController, Bootstrapper, UserConfirmation
+│   ├── model/                          # ICatalogModel, CatalogModelAdapter, PlaylistManager,
+│   │                                   # CatalogObserver
+│   │   └── entities/                   # Track, TrackBase, RealTrack, ProxyTrack,
+│   │                                   # Catalog, Playlist, TrackCollection
+│   ├── view/
+│   │   ├── fxml/                       # MainView, HomeView, TrackCatalogView,
+│   │   │                               # PlaylistView, AddTrackView
+│   │   └── observers/                  # MainFrame, PlaybackObserver
+│   └── shared/                         # Constants
+└── test/java/com/musicmanager/
+    ├── model/                          # CatalogModelAdapterTest, PlaylistManagerTest
+    └── model/entities/                 # CatalogTest, PlaylistTest, ConstantsTest
 ```
 
-## Sprint 1 — Stato
-Implementazione della gestione base del catalogo musicale (US-01 ÷ US-04):
+## Design Patterns Utilizzati
+- **MVC** — separazione tra Model, View e Controller
+- **Observer** — sincronizzazione Model → View (`CatalogObserver`)
+- **Adapter** — `CatalogModelAdapter` adatta il modello alla view
+- **Proxy** — `ProxyTrack` per lazy loading delle tracce
 
-| US | Descrizione | Stato |
-|----|-------------|-------|
-| US-01 | Inserimento traccia nel catalogo | Completata |
-| US-02 | Visualizzazione catalogo (vista tabellare) | Completata |
-| US-03 | Modifica attributi traccia | Completata |
-| US-04 | Rimozione traccia con dialogo di conferma | Completata |
-| US-05 | Creazione playlist | In attesa |
-| US-06 | Aggiunta traccia a playlist | In attesa |
-| US-07 | Rimozione traccia da playlist | In attesa |
+## User Stories
+
+| US    | Descrizione                              | Sprint | Stato      |
+|-------|------------------------------------------|--------|------------|
+| US-01 | Inserimento traccia nel catalogo         | 1      | Completata |
+| US-02 | Visualizzazione catalogo (vista tabellare)| 1     | Completata |
+| US-03 | Modifica attributi traccia               | 1      | Completata |
+| US-04 | Rimozione traccia con dialogo di conferma| 1      | Completata |
+| US-05 | Creazione playlist                       | 2      | Completata |
+| US-06 | Aggiunta traccia a playlist              | 2      | Completata |
+| US-07 | Rimozione traccia da playlist            | 2      | Completata |
+
+## Avvio
+
+```bash
+mvn javafx:run
+```
+
+Oppure con il fat JAR:
+```bash
+mvn package
+java -jar target/music-playlist-manager-1.0.0-SNAPSHOT-jar-with-dependencies.jar
+```
+
+## Test
+
+```bash
+mvn test
+```
 
 ## Documentazione
-- **Architettura**: [Documento di Architettura](docs/Documento%20di%20Architettura%20-%20Music%20Playlist%20Manager.pdf)
-- **Product Backlog**: [Product Backlog](docs/Music%20Playlist%20Manager%20-%20Product%20Backlog.pdf)
-- **Sprint Backlog**: [Sprint Backlog](docs/Sprint%20Backlog.pdf)
-- **Diagrammi**: Vedi cartella `docs/diagrams/`
+- [Documento di Architettura](docs/Documento%20di%20Architettura%20-%20Music%20Playlist%20Manager.pdf)
+- [Product Backlog](docs/Music%20Playlist%20Manager%20-%20Product%20Backlog.pdf)
+- [Sprint Backlog](docs/Sprint%20Backlog.pdf)
+- [Diagrammi](docs/diagrams/)
