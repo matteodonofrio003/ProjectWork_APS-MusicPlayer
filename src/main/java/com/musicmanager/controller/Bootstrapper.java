@@ -160,6 +160,11 @@ public class Bootstrapper {
             () -> { mainViewController.clearActivePlaylist(); showCatalogView(); }
         );
 
+        // Inizializzazione della logica di riproduzione (business logic).
+        // L'evento di skip sarà collegato all'interfaccia grafica in futuro.
+        com.musicmanager.model.playback.PlaybackEngine playbackEngine = new com.musicmanager.model.playback.PlaybackEngine();
+        PlaybackController playbackController = new PlaybackController(playbackEngine);
+
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 
         updatePlaylistsDisplay();

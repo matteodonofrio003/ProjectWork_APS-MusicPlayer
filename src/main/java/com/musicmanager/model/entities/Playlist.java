@@ -34,4 +34,14 @@ public class Playlist implements TrackCollection {
     public List<Track> getTracks() {
         return new ArrayList<>(tracks);
     }
+
+    /**
+     * Crea e restituisce un iteratore per la playlist.
+     * Attualmente restituisce la modalità sequenziale predefinita.
+     *
+     * @return Il PlaylistIterator per scorrere i brani
+     */
+    public PlaylistIterator createIterator() {
+        return new SequentialPlaylistIterator(getTracks());
+    }
 }
