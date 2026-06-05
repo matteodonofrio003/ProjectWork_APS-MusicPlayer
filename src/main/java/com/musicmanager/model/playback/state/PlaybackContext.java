@@ -9,6 +9,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.model.entities.PlaylistIterator;
+import com.musicmanager.model.entities.SequentialPlaylistIterator;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.view.observers.PlaybackObserver;
 
@@ -21,7 +23,8 @@ public class PlaybackContext {
 
     private PlaybackState currentState;
     private final List<Track> tracks;
-    private int currentTrackIndex;
+    private PlaylistIterator currentIterator;
+    private Track currentTrack;
 
     /** Secondo corrente della riproduzione (preservato alla pausa). */
     private volatile int currentSecond;
@@ -42,7 +45,8 @@ public class PlaybackContext {
     public PlaybackContext() {
         this.currentState = new PausedState();
         this.tracks = new ArrayList<>();
-        this.currentTrackIndex = -1;
+        this.currentIterator = null;
+        this.currentTrack = null;
         this.currentSecond = 0;
         this.playing = false;
     }
@@ -158,10 +162,18 @@ public class PlaybackContext {
                     // Traccia terminata: arresta il thread e torna in pausa
                     if (currentSecond >= track.getDuration()) {
                         logger.info("Riproduzione completata: \"{}\"", track.getTitle());
-                        playing = false;
-                        currentSecond = 0;
-                        currentState = new PausedState();
-                        notifyObservers();
+                        
+                        if (currentIterator != null && currentIterator.hasNext()) {
+                            currentTrack = currentIterator.next();
+                            currentSecond = 0;
+                            logger.info("Passaggio automatico alla traccia successiva: \"{}\"", currentTrack.getTitle());
+                            notifyObservers();
+                        } else {
+                            playing = false;
+                            currentSecond = 0;
+                            currentState = new PausedState();
+                            notifyObservers();
+                        }
                     }
                 } else {
                     break;
@@ -211,7 +223,8 @@ public class PlaybackContext {
     public void reset() {
         stopPlayback();
         this.tracks.clear();
-        this.currentTrackIndex = -1;
+        this.currentIterator = null;
+        this.currentTrack = null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
         notifyObservers();
@@ -233,7 +246,8 @@ public class PlaybackContext {
         stopPlayback();
         this.tracks.clear();
         this.tracks.add(track);
-        this.currentTrackIndex = 0;
+        this.currentIterator = new SequentialPlaylistIterator(this.tracks);
+        this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
         logger.info("Traccia caricata: \"{}\" — {}", track.getTitle(), track.getAuthor());
@@ -258,10 +272,23 @@ public class PlaybackContext {
         stopPlayback();
         this.tracks.clear();
         this.tracks.addAll(playlist);
-        this.currentTrackIndex = 0;
+        this.currentIterator = new SequentialPlaylistIterator(this.tracks);
+        this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
         logger.info("Playlist caricata con {} tracce", playlist.size());
+    }
+
+    /**
+     * Imposta un iteratore personalizzato per la riproduzione.
+     * @param iterator l'iteratore da utilizzare
+     */
+    public void setIterator(PlaylistIterator iterator) {
+        stopPlayback();
+        this.currentIterator = iterator;
+        this.currentTrack = (iterator != null && iterator.hasNext()) ? iterator.next() : null;
+        this.currentSecond = 0;
+        this.currentState = new PausedState();
     }
 
     /**
@@ -271,10 +298,7 @@ public class PlaybackContext {
      *         è stata caricata
      */
     public Track getCurrentTrack() {
-        if (currentTrackIndex >= 0 && currentTrackIndex < tracks.size()) {
-            return tracks.get(currentTrackIndex);
-        }
-        return null;
+        return currentTrack;
     }
 
     /**
@@ -292,6 +316,32 @@ public class PlaybackContext {
      * @return l'indice (0-based), oppure {@code -1} se nessuna traccia è caricata
      */
     public int getCurrentTrackIndex() {
-        return currentTrackIndex;
+        if (currentTrack == null) return -1;
+        return tracks.indexOf(currentTrack);
+    }
+
+    /**
+     * Passa alla traccia successiva nella playlist.
+     */
+    public void skipTrack() {
+        boolean wasPlaying = (currentState instanceof PlayingState);
+        stopPlayback();
+        
+        if (currentIterator != null && currentIterator.hasNext()) {
+            this.currentTrack = currentIterator.next();
+            this.currentSecond = 0;
+            if (wasPlaying) {
+                this.currentState = new PlayingState();
+                startPlayback();
+            } else {
+                this.currentState = new PausedState();
+                notifyObservers();
+            }
+        } else {
+            this.currentTrack = null;
+            this.currentSecond = 0;
+            this.currentState = new PausedState();
+            notifyObservers();
+        }
     }
 }

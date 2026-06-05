@@ -3,6 +3,7 @@ package com.musicmanager.model.playback;
 import com.musicmanager.model.entities.PlaylistIterator;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.view.observers.PlaybackObserver;
+import com.musicmanager.model.playback.state.PlaybackContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -10,12 +11,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class PlaybackEngineTest {
 
-    private PlaybackEngine playbackEngine;
+    private PlaybackContext playbackEngine;
     private TestPlaybackObserver testObserver;
 
     @BeforeEach
     public void setUp() {
-        playbackEngine = new PlaybackEngine();
+        playbackEngine = new PlaybackContext();
         testObserver = new TestPlaybackObserver();
         playbackEngine.addObserver(testObserver);
     }
@@ -27,17 +28,13 @@ public class PlaybackEngineTest {
         TestTrack t2 = new TestTrack("Traccia 2");
         TestTrack t3 = new TestTrack("Traccia 3");
         PlaylistIterator iterator = new ArrayPlaylistIterator(t1, t2, t3);
-        playbackEngine.setIterator(iterator);
-        
-        // Simulo l'avvio riproduzione (o primo skip per caricare la prima traccia)
-        playbackEngine.skipTrack(); 
-        assertEquals("Traccia 1", testObserver.getLastTrack().getTitle());
+        playbackEngine.setIterator(iterator); // Carica t1
         
         // Act: Skip a metà coda
-        playbackEngine.skipTrack(); 
+        playbackEngine.skipTrack(); // Passa a t2
         
         // Assert: Il sistema deve avanzare correttamente alla traccia immediatamente successiva
-        assertEquals(2, testObserver.getUpdateCallCount(), "L'observer deve essere stato notificato 2 volte");
+        assertEquals(1, testObserver.getUpdateCallCount(), "L'observer deve essere stato notificato 1 volta");
         assertSame(t2, testObserver.getLastTrack(), "La traccia notificata deve essere la seconda");
     }
 
@@ -47,17 +44,16 @@ public class PlaybackEngineTest {
         TestTrack t1 = new TestTrack("Traccia 1");
         TestTrack t2 = new TestTrack("Traccia 2");
         PlaylistIterator iterator = new ArrayPlaylistIterator(t1, t2);
-        playbackEngine.setIterator(iterator);
+        playbackEngine.setIterator(iterator); // Carica T1
         
         // Avanziamo fino all'ultima traccia
-        playbackEngine.skipTrack(); // Carica T1
         playbackEngine.skipTrack(); // Carica T2
         
         // Act: Skip dell'ultima traccia (Boundary case)
         playbackEngine.skipTrack(); // Non ci sono più tracce
         
         // Assert: Il sistema deve gestire correttamente il fine coda notificando null
-        assertEquals(3, testObserver.getUpdateCallCount(), "L'observer deve essere stato notificato 3 volte");
+        assertEquals(2, testObserver.getUpdateCallCount(), "L'observer deve essere stato notificato 2 volte");
         assertNull(testObserver.getLastTrack(), "Saltando l'ultima traccia il motore deve notificare null");
     }
 
@@ -66,11 +62,7 @@ public class PlaybackEngineTest {
         // Arrange
         TestTrack t1 = new TestTrack("Unica Traccia");
         PlaylistIterator iterator = new ArrayPlaylistIterator(t1);
-        playbackEngine.setIterator(iterator);
-        
-        // Act: Primo "play" che avvia l'unica traccia
-        playbackEngine.skipTrack();
-        assertSame(t1, testObserver.getLastTrack(), "Deve notificare l'unica traccia presente");
+        playbackEngine.setIterator(iterator); // Carica T1
         
         // Act: Skip quando c'è un'unica traccia (e stiamo già su quella)
         playbackEngine.skipTrack();
@@ -85,27 +77,27 @@ public class PlaybackEngineTest {
         // che non usa né ArrayList né LinkedList, fornendo esclusivamente l'interfaccia PlaylistIterator.
         PlaylistIterator generatorIterator = new PlaylistIterator() {
             private int count = 0;
-            @Override public boolean hasNext() { return count < 2; }
+            @Override public boolean hasNext() { return count < 3; }
             @Override public Track next() { count++; return new TestTrack("Track Gen " + count); }
         };
-        playbackEngine.setIterator(generatorIterator);
+        playbackEngine.setIterator(generatorIterator); // Carica Track Gen 1
         
         // Act
         playbackEngine.skipTrack();
-        Track first = testObserver.getLastTrack();
+        Track first = testObserver.getLastTrack(); // Questo è Track Gen 2
         
         playbackEngine.skipTrack();
-        Track second = testObserver.getLastTrack();
+        Track second = testObserver.getLastTrack(); // Questo è Track Gen 3
         
         // Assert
-        assertEquals("Track Gen 1", first.getTitle(), "L'Engine deve poter usare iteratori astratti indipendenti dalla struttura dati");
-        assertEquals("Track Gen 2", second.getTitle(), "L'Engine avanza regolarmente senza logiche specifiche per liste");
+        assertEquals("Track Gen 2", first.getTitle(), "L'Engine deve poter usare iteratori astratti indipendenti dalla struttura dati");
+        assertEquals("Track Gen 3", second.getTitle(), "L'Engine avanza regolarmente senza logiche specifiche per liste");
     }
 
     @Test
     public void testSkipTrackWithoutIteratorSet() {
         // Arrange
-        PlaybackEngine engineWithoutIterator = new PlaybackEngine();
+        PlaybackContext engineWithoutIterator = new PlaybackContext();
         TestPlaybackObserver observer = new TestPlaybackObserver();
         engineWithoutIterator.addObserver(observer);
 

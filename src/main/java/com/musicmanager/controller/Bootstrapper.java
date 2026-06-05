@@ -162,8 +162,7 @@ public class Bootstrapper {
 
         // Inizializzazione della logica di riproduzione (business logic).
         // L'evento di skip sarà collegato all'interfaccia grafica in futuro.
-        com.musicmanager.model.playback.PlaybackEngine playbackEngine = new com.musicmanager.model.playback.PlaybackEngine();
-        PlaybackController playbackController = new PlaybackController(playbackEngine);
+        PlaybackController playbackController = new PlaybackController(model.getPlaybackContext());
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 

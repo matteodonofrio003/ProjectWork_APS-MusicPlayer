@@ -1,29 +1,29 @@
 package com.musicmanager.controller;
 
-import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.model.playback.state.PlaybackContext;
 
 /**
  * Controller dedicato alla gestione degli eventi di riproduzione.
- * Inoltra le richieste della View al Model (PlaybackEngine).
+ * Inoltra le richieste della View al Model (PlaybackContext).
  */
 public class PlaybackController {
-    private final PlaybackEngine playbackEngine;
+    private final PlaybackContext playbackContext;
 
     /**
-     * Crea un nuovo PlaybackController associato al motore di riproduzione.
-     * @param playbackEngine il motore di riproduzione (Model)
+     * Crea un nuovo PlaybackController associato al contesto di riproduzione.
+     * @param playbackContext il contesto di riproduzione (Model)
      */
-    public PlaybackController(PlaybackEngine playbackEngine) {
-        if (playbackEngine == null) {
-            throw new IllegalArgumentException("PlaybackEngine non può essere null");
+    public PlaybackController(PlaybackContext playbackContext) {
+        if (playbackContext == null) {
+            throw new IllegalArgumentException("PlaybackContext non può essere null");
         }
-        this.playbackEngine = playbackEngine;
+        this.playbackContext = playbackContext;
     }
 
     /**
-     * Gestisce l'azione di Skip. Inoltra la richiesta al motore di riproduzione.
+     * Gestisce l'azione di Skip. Inoltra la richiesta al contesto di riproduzione.
      */
     public void handleSkip() {
-        playbackEngine.skipTrack();
+        playbackContext.skipTrack();
     }
 }

@@ -1,6 +1,6 @@
 package com.musicmanager.controller;
 
-import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.model.playback.state.PlaybackContext;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,10 +23,10 @@ public class PlaybackControllerTest {
     // --- Manual Test Double ---
 
     /**
-     * Sottoclasse di PlaybackEngine usata come test double
+     * Sottoclasse di PlaybackContext usata come test double
      * per tracciare le chiamate ai metodi senza usare framework di mocking.
      */
-    private static class TestPlaybackEngine extends PlaybackEngine {
+    private static class TestPlaybackEngine extends PlaybackContext {
         private int skipTrackCallCount = 0;
 
         @Override
