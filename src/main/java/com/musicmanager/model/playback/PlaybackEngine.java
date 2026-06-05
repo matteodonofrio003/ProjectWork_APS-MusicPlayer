@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Motore di riproduzione (puramente Model) che riveste il ruolo di
@@ -27,6 +28,15 @@ import java.util.Optional;
  * dichiarato {@code volatile} per garantire la corretta visibilità della
  * sostituzione anche quando avviene da un thread diverso da quello che esegue
  * l'avanzamento.</p>
+ *
+ * <p><strong>Ruolo Observer:</strong> oltre a essere il Context dello Strategy,
+ * il motore è anche il <em>Subject</em> del pattern <em>Observer</em> per la
+ * modalità di riproduzione. Mantiene la {@link PlaybackMode} attiva come
+ * <strong>singola fonte di verità</strong> e, a ogni cambio, notifica i
+ * {@link PlaybackListener} registrati tramite
+ * {@link #setStrategy(PlaybackStrategy, PlaybackMode)}. Ciò consente alla View
+ * di aggiornarsi in tempo reale senza interrogare il Model né conservare flag
+ * locali di stato.</p>
  *
  * <p><strong>Vincolo MVC:</strong> questa classe appartiene al package
  * {@code model.playback} e non contiene alcun riferimento a View o
@@ -65,6 +75,20 @@ public class PlaybackEngine {
     private Track currentTrack;
 
     /**
+     * Observer registrati, notificati a ogni cambio di {@link PlaybackMode}.
+     * {@link CopyOnWriteArrayList} per consentire iterazione sicura durante la
+     * notifica anche in presenza di registrazioni/de-registrazioni concorrenti.
+     */
+    private final CopyOnWriteArrayList<PlaybackListener> modeListeners = new CopyOnWriteArrayList<>();
+
+    /**
+     * Modalità di riproduzione attiva (singola fonte di verità per gli
+     * Observer), oppure {@code null} finché non ne viene applicata una.
+     * {@code volatile} per la corretta visibilità tra thread.
+     */
+    private volatile PlaybackMode currentMode;
+
+    /**
      * Crea un motore privo di strategia. La modalità di riproduzione dovrà
      * essere iniettata tramite {@link #setStrategy(PlaybackStrategy)} prima di
      * invocare {@link #playNext()}.
@@ -91,6 +115,76 @@ public class PlaybackEngine {
      */
     public void setStrategy(PlaybackStrategy strategy) {
         this.strategy = Objects.requireNonNull(strategy, "La PlaybackStrategy non può essere null");
+    }
+
+    /**
+     * Applica una modalità di riproduzione: inietta la strategia concreta
+     * (riusando il meccanismo di setter injection del Context) e registra la
+     * {@link PlaybackMode} corrispondente come stato corrente, notificando poi
+     * tutti i {@link PlaybackListener} registrati.
+     *
+     * <p>È il punto d'ingresso usato dal Controller per ogni selezione di
+     * modalità dell'utente: a differenza di {@link #setStrategy(PlaybackStrategy)}
+     * (iniezione "grezza", senza semantica di modalità), questo overload rende il
+     * motore la <strong>singola fonte di verità</strong> sulla modalità attiva e
+     * garantisce il feedback real-time alla View tramite l'Observer pattern. Il
+     * motore resta comunque privo di logica condizionale sulla modalità: la
+     * {@code mode} è una semplice etichetta di stato, mentre la scelta della
+     * traccia successiva continua a essere delegata alla {@code strategy}.</p>
+     *
+     * @param strategy strategia concreta da iniettare; non {@code null}
+     * @param mode     modalità corrispondente da pubblicare; non {@code null}
+     * @throws NullPointerException se {@code strategy} o {@code mode} è {@code null}
+     */
+    public void setStrategy(PlaybackStrategy strategy, PlaybackMode mode) {
+        this.strategy = Objects.requireNonNull(strategy, "La PlaybackStrategy non può essere null");
+        this.currentMode = Objects.requireNonNull(mode, "La PlaybackMode non può essere null");
+        notifyModeChanged(mode);
+    }
+
+    /**
+     * Registra un Observer interessato ai cambi di modalità. La registrazione è
+     * idempotente: lo stesso listener non viene aggiunto due volte.
+     *
+     * @param listener Observer da registrare; non {@code null}
+     * @throws NullPointerException se {@code listener} è {@code null}
+     */
+    public void addPlaybackListener(PlaybackListener listener) {
+        Objects.requireNonNull(listener, "Il PlaybackListener non può essere null");
+        modeListeners.addIfAbsent(listener);
+    }
+
+    /**
+     * De-registra un Observer precedentemente aggiunto. Operazione priva di
+     * effetti se il listener non è registrato.
+     *
+     * @param listener Observer da rimuovere; non {@code null}
+     * @throws NullPointerException se {@code listener} è {@code null}
+     */
+    public void removePlaybackListener(PlaybackListener listener) {
+        Objects.requireNonNull(listener, "Il PlaybackListener non può essere null");
+        modeListeners.remove(listener);
+    }
+
+    /**
+     * Restituisce la modalità di riproduzione attiva (singola fonte di verità).
+     *
+     * @return la {@link PlaybackMode} corrente, oppure {@code null} se non è
+     *         ancora stata applicata alcuna modalità
+     */
+    public PlaybackMode getCurrentMode() {
+        return currentMode;
+    }
+
+    /**
+     * Notifica tutti gli Observer registrati del cambio di modalità.
+     *
+     * @param mode la nuova modalità attiva
+     */
+    private void notifyModeChanged(PlaybackMode mode) {
+        for (PlaybackListener listener : modeListeners) {
+            listener.onPlaybackModeChanged(mode);
+        }
     }
 
     /**

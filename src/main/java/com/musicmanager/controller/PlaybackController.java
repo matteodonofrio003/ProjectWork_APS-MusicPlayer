@@ -5,7 +5,11 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.model.playback.LoopMode;
+import com.musicmanager.model.playback.LoopStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.model.playback.PlaybackMode;
+import com.musicmanager.model.playback.PlaybackStrategy;
 import com.musicmanager.model.playback.SequentialStrategy;
 import com.musicmanager.model.playback.ShuffleStrategy;
 import com.musicmanager.view.PlaybackView;
@@ -13,23 +17,38 @@ import com.musicmanager.view.PlaybackView;
 /**
  * Controller dei controlli di riproduzione: collega gli eventi della
  * {@link PlaybackView} alle modifiche di stato del Model {@link PlaybackEngine}
- * (Task T13.3, T14.2).
+ * (Task T13.3, T14.2, T15.2).
  *
  * <p>È l'<strong>unico</strong> componente a conoscere sia la View sia la
  * specifica implementazione del Model: il Context {@link PlaybackEngine} e le
- * strategie concrete ({@link SequentialStrategy}, {@link ShuffleStrategy}).
- * Realizza il binding previsto da US-13/US-14: quando l'utente seleziona una
- * modalità, il Controller imposta la strategia corrispondente sul motore
- * tramite injection della strategy.</p>
+ * strategie concrete ({@link SequentialStrategy}, {@link ShuffleStrategy},
+ * {@link LoopStrategy}). Realizza un wiring bidirezionale:</p>
+ * <ul>
+ *   <li><strong>View → Model:</strong> alla selezione di una modalità, il
+ *       Controller costruisce la {@link PlaybackStrategy} corrispondente e la
+ *       inietta nel motore tramite il setter mode-aware
+ *       {@link PlaybackEngine#setStrategy(PlaybackStrategy, PlaybackMode)};</li>
+ *   <li><strong>Model → View:</strong> registra la View come Observer del motore
+ *       ({@link PlaybackEngine#addPlaybackListener}), così che il cambio di
+ *       modalità si rifletta in tempo reale sui controlli grafici.</li>
+ * </ul>
+ *
+ * <p><strong>Single source of truth:</strong> né la View né il Controller
+ * conservano lo stato della modalità. Il toggle del Loop deriva il proprio
+ * prossimo stato leggendo la modalità corrente dal Model
+ * ({@link PlaybackEngine#getCurrentMode()}), che resta l'unico detentore dello
+ * stato.</p>
  *
  * <p><strong>Separation of Concerns:</strong> la logica di selezione della
- * modalità risiede interamente nel Controller; la View espone solo i controlli
- * e inoltra l'evento utente.</p>
+ * modalità risiede interamente nel Controller; la View espone solo i controlli,
+ * inoltra l'evento utente e si aggiorna passivamente come Observer.</p>
  *
  * @see PlaybackView
  * @see PlaybackEngine
+ * @see PlaybackMode
  * @see SequentialStrategy
  * @see ShuffleStrategy
+ * @see LoopStrategy
  */
 public class PlaybackController {
 
@@ -39,9 +58,10 @@ public class PlaybackController {
     private final PlaybackView playbackView;
 
     /**
-     * Costruisce il Controller agganciando i listener della View al Model.
+     * Costruisce il Controller agganciando i listener della View al Model e
+     * registrando la View come Observer del motore.
      *
-     * @param playbackEngine Context del pattern Strategy (Model); non {@code null}
+     * @param playbackEngine Context/Subject del Model; non {@code null}
      * @param playbackView   View dei controlli di riproduzione; non {@code null}
      * @throws NullPointerException se una delle dipendenze è {@code null}
      */
@@ -52,32 +72,91 @@ public class PlaybackController {
     }
 
     /**
-     * Aggancia gli handler del Controller agli eventi esposti dalla View.
+     * Aggancia gli handler del Controller agli eventi della View (input) e
+     * registra la View come Observer del motore (output), realizzando il wiring
+     * bidirezionale MVC.
      */
     private void bindListeners() {
         playbackView.addSequentialModeListener(this::onSequentialModeSelected);
         playbackView.addShuffleModeListener(this::onShuffleModeSelected);
+        playbackView.addLoopModeListener(this::onLoopToggled);
+        // La View è Observer del Model: riceverà onPlaybackModeChanged ad ogni cambio.
+        playbackEngine.addPlaybackListener(playbackView);
     }
 
     /**
-     * Handler dell'evento "Modalità Sequenziale": inietta nel motore una nuova
-     * {@link SequentialStrategy}. La strategia è stateless, quindi una nuova
-     * istanza per ogni selezione è sicura e priva di effetti collaterali.
+     * Handler dell'evento "Modalità Sequenziale": applica
+     * {@link PlaybackMode#SEQUENTIAL}.
      */
     private void onSequentialModeSelected() {
-        playbackEngine.setStrategy(new SequentialStrategy());
-        logger.debug("Modalità di riproduzione impostata: Sequenziale");
+        applyMode(PlaybackMode.SEQUENTIAL);
     }
 
     /**
-     * Handler dell'evento "Modalità Shuffle": inietta nel motore una nuova
-     * {@link ShuffleStrategy}. Trattandosi di una strategia <strong>stateful</strong>
-     * (mantiene la permutazione e il cursore del ciclo corrente), creare una
-     * nuova istanza a ogni selezione garantisce l'avvio di un ciclo Shuffle
-     * pulito, privo di residui dello stato precedente.
+     * Handler dell'evento "Modalità Shuffle": applica
+     * {@link PlaybackMode#SHUFFLE}.
      */
     private void onShuffleModeSelected() {
-        playbackEngine.setStrategy(new ShuffleStrategy());
-        logger.debug("Modalità di riproduzione impostata: Shuffle");
+        applyMode(PlaybackMode.SHUFFLE);
+    }
+
+    /**
+     * Handler del toggle "Modalità Loop": fa avanzare ciclicamente lo stato del
+     * loop a partire dalla modalità corrente del Model. La sequenza del toggle è
+     * <em>nessun loop → loop coda → loop traccia → nessun loop</em>, dove "nessun
+     * loop" corrisponde al ritorno alla riproduzione {@link PlaybackMode#SEQUENTIAL}.
+     */
+    private void onLoopToggled() {
+        applyMode(nextLoopState(playbackEngine.getCurrentMode()));
+    }
+
+    /**
+     * Calcola lo stato successivo del toggle Loop a partire dalla modalità
+     * corrente (letta dal Model, unica fonte di verità).
+     *
+     * @param current modalità attualmente attiva, oppure {@code null} se nessuna
+     *                modalità è ancora stata applicata
+     * @return la prossima modalità nella sequenza del toggle Loop
+     */
+    private PlaybackMode nextLoopState(PlaybackMode current) {
+        if (current == PlaybackMode.LOOP_ENTIRE_QUEUE) {
+            return PlaybackMode.LOOP_SINGLE_TRACK;
+        }
+        if (current == PlaybackMode.LOOP_SINGLE_TRACK) {
+            return PlaybackMode.SEQUENTIAL;
+        }
+        // Non in loop (Sequenziale, Shuffle o stato iniziale): si entra nel ciclo.
+        return PlaybackMode.LOOP_ENTIRE_QUEUE;
+    }
+
+    /**
+     * Punto di applicazione centralizzato (DRY) di una modalità: costruisce la
+     * strategia concreta corrispondente e la inietta nel motore tramite il
+     * setter mode-aware, che provvede a notificare gli Observer.
+     *
+     * @param mode modalità di riproduzione da attivare
+     */
+    private void applyMode(PlaybackMode mode) {
+        playbackEngine.setStrategy(strategyFor(mode), mode);
+        logger.debug("Modalità di riproduzione impostata: {}", mode);
+    }
+
+    /**
+     * Mappa una {@link PlaybackMode} sulla {@link PlaybackStrategy} concreta che
+     * la realizza. È l'unico punto che conosce le implementazioni concrete delle
+     * strategie: il Context resta così libero da costrutti condizionali sulla
+     * modalità (Open/Closed). Una nuova istanza per ogni selezione garantisce un
+     * ciclo pulito anche per le strategie stateful (es. {@link ShuffleStrategy}).
+     *
+     * @param mode modalità richiesta
+     * @return una nuova strategia concreta corrispondente alla modalità
+     */
+    private PlaybackStrategy strategyFor(PlaybackMode mode) {
+        return switch (mode) {
+            case SEQUENTIAL -> new SequentialStrategy();
+            case SHUFFLE -> new ShuffleStrategy();
+            case LOOP_SINGLE_TRACK -> new LoopStrategy(LoopMode.SINGLE_TRACK);
+            case LOOP_ENTIRE_QUEUE -> new LoopStrategy(LoopMode.ENTIRE_QUEUE);
+        };
     }
 }
