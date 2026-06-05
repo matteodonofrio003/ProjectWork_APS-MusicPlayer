@@ -35,10 +35,13 @@ src/
 ```
 
 ## Design Patterns Utilizzati
-- **MVC** — separazione tra Model, View e Controller
-- **Observer** — sincronizzazione Model → View (`CatalogObserver`)
+- **MVC** — separazione rigorosa tra Model, View e Controller
+- **Observer** — sincronizzazione Model → View (`CatalogObserver`, `PlaybackObserver`)
 - **Adapter** — `CatalogModelAdapter` adatta il modello alla view
 - **Proxy** — `ProxyTrack` per lazy loading delle tracce
+- **State** — `PlaybackContext` per la gestione dello stato di riproduzione (Playing/Paused)
+- **Strategy** — `PlaybackStrategy` per le diverse modalità di riproduzione (Sequenziale, Shuffle, Loop)
+- **Iterator** — `StrategyPlaylistIterator` per scorrere le tracce in base alla strategia attiva
 
 ## User Stories
 
@@ -51,6 +54,13 @@ src/
 | US-05 | Creazione playlist                       | 1      | Completata |
 | US-06 | Aggiunta traccia a playlist              | 1      | Completata |
 | US-07 | Rimozione traccia da playlist            | 1      | Completata |
+
+## Ultimi Aggiornamenti (Oggi)
+- **Ripristino Controlli di Riproduzione**: Risolto bug di UI derivante da un merge conflict, cablando i controlli di riproduzione (Sequential, Shuffle, Loop) attraverso il Bootstrapper fino al Model.
+- **Integrazione Bridge Strategy/Iterator**: Il `PlaybackContext` ora si interfaccia in tempo reale con il `PlaybackEngine` per il cambio di strategia di riproduzione a caldo senza interrompere la traccia corrente.
+- **Miglioramento UX (Loop Singola Traccia)**: Il loop per singola traccia è stato scorporato dal toggle globale ed inserito come azione contestuale (bottone 🔂) nella colonna Azioni delle tabelle del Catalogo e delle Playlist, risultando molto più intuitivo per l'utente.
+- **Toggle Loop Semplificato**: Il pulsante globale Loop in basso ora è un semplice toggle a due stati (Off ↔ Loop Intera Coda).
+- **Documentazione**: Aggiunti commenti Javadoc esaustivi in tutto il layer View-Controller (es. `MainViewController`, `TrackCatalogViewController`, `PlaylistViewController`) per documentare i listener e l'integrazione MVC.
 
 ## Avvio
 
