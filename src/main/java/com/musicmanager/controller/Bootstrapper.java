@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.command.Command;
+import com.musicmanager.command.DeletePlaylistCommand;
 import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
@@ -310,7 +312,39 @@ public class Bootstrapper {
             }
         });
 
+        playlistViewController.setDeletePlaylistListener(() -> handleDeletePlaylist(playlistName));
+
         mainViewController.setView(playlistRoot);
+    }
+
+    /**
+     * Handler dell'evento di eliminazione playlist: mostra il dialogo di
+     * conferma e, in caso positivo, esegue il {@link DeletePlaylistCommand}.
+     * Dopo l'eliminazione, aggiorna la sidebar e torna alla Home.
+     *
+     * @param playlistName il nome della playlist da eliminare
+     */
+    private void handleDeletePlaylist(String playlistName) {
+        boolean confirmed = showConfirmDialog(
+            "Eliminare definitivamente la playlist \"" + playlistName + "\"?",
+            "Conferma Eliminazione Playlist"
+        );
+        if (!confirmed) {
+            return;
+        }
+        try {
+            Command command = new DeletePlaylistCommand(model, playlistName);
+            command.execute();
+            mainViewController.clearActivePlaylist();
+            updatePlaylistsDisplay();
+            mainViewController.setView(homeRoot);
+            mainViewController.showMessage(
+                "Playlist \"" + playlistName + "\" eliminata.",
+                "Eliminazione Completata"
+            );
+        } catch (IllegalArgumentException ex) {
+            mainViewController.showError(ex.getMessage(), "Errore Eliminazione Playlist");
+        }
     }
 
     private void showCatalogForPlaylistSelection(String playlistName) {

@@ -169,6 +169,27 @@ public class CatalogModelAdapter implements ICatalogModel {
     }
 
     /**
+     * Elimina definitivamente una playlist dalla collezione.
+     *
+     * @param playlistName il nome della playlist da eliminare
+     * @throws IllegalArgumentException se {@code playlistName} è null
+     * @throws IllegalArgumentException se la playlist non esiste
+     */
+    public void deletePlaylist(String playlistName) {
+        if (playlistName == null) {
+            throw new IllegalArgumentException("Il nome della playlist non può essere null");
+        }
+
+        Playlist playlist = playlistManager.findPlaylistByName(playlistName);
+        if (playlist == null) {
+            throw new IllegalArgumentException("Playlist non trovata: " + playlistName);
+        }
+
+        playlistManager.removePlaylist(playlist);
+        logger.info("Playlist eliminata dalla collezione: {}", playlistName);
+    }
+
+    /**
      * Rimuove una traccia da una playlist.
      *
      * @param playlistName il nome della playlist

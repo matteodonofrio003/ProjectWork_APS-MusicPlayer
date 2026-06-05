@@ -45,6 +45,9 @@ public class PlaylistViewController implements PlaybackObserver {
     private Button btnPlayPlaylist;
 
     @FXML
+    private Button btnDeletePlaylist;
+
+    @FXML
     private VBox centerContainer;
 
     private AddTracksListener addTracksListener;
@@ -52,6 +55,7 @@ public class PlaylistViewController implements PlaybackObserver {
     private PlayTrackListener playTrackListener;
     private LoopTrackListener loopTrackListener;
     private Runnable playPlaylistListener;
+    private Runnable deletePlaylistListener;
     private TableView<Track> playlistTable;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private boolean isPlaybackSource = false;
@@ -70,6 +74,15 @@ public class PlaylistViewController implements PlaybackObserver {
             btnPlayPlaylist.setOnAction(event -> {
                 if (playPlaylistListener != null) {
                     playPlaylistListener.run();
+                }
+            });
+        }
+        if (btnDeletePlaylist != null) {
+            btnDeletePlaylist.setOnMouseEntered(e -> btnDeletePlaylist.setStyle(btnDeletePlaylist.getStyle() + "-fx-background-color: #c0392b;"));
+            btnDeletePlaylist.setOnMouseExited(e -> btnDeletePlaylist.setStyle(btnDeletePlaylist.getStyle() + "-fx-background-color: #e74c3c;"));
+            btnDeletePlaylist.setOnAction(event -> {
+                if (deletePlaylistListener != null) {
+                    deletePlaylistListener.run();
                 }
             });
         }
@@ -92,6 +105,17 @@ public class PlaylistViewController implements PlaybackObserver {
      */
     public void setPlayPlaylistListener(Runnable listener) {
         this.playPlaylistListener = listener;
+    }
+
+    /**
+     * Registra il listener per l'eliminazione definitiva della playlist.
+     * La View inoltra solo l'evento al Controller, che si occupa di mostrare
+     * il dialogo di conferma ed eseguire il Command.
+     *
+     * @param listener il listener da eseguire al click del tasto Elimina Playlist
+     */
+    public void setDeletePlaylistListener(Runnable listener) {
+        this.deletePlaylistListener = listener;
     }
 
     /**

@@ -423,6 +423,74 @@ public class CatalogModelAdapterTest {
     }
 
     // =========================================================================
+    // deletePlaylist() — US-05b
+    // =========================================================================
+
+    @Nested
+    @DisplayName("deletePlaylist()")
+    public class DeletePlaylistTests {
+
+        private static final String PLAYLIST_NAME = "Rock Classics";
+
+        private void assertPlaylistExists(String name) {
+            assertNotNull(adapter.getPlaylistByName(name),
+                    "La playlist \"" + name + "\" dovrebbe esistere");
+        }
+
+        private void assertPlaylistDoesNotExist(String name) {
+            assertNull(adapter.getPlaylistByName(name),
+                    "La playlist \"" + name + "\" non dovrebbe esistere");
+        }
+
+        @Test
+        @DisplayName("dovrebbe eliminare una playlist esistente dalla collezione")
+        public void deletePlaylist_existing_shouldRemove() {
+            adapter.createPlaylist(PLAYLIST_NAME);
+            assertPlaylistExists(PLAYLIST_NAME);
+
+            adapter.deletePlaylist(PLAYLIST_NAME);
+
+            assertPlaylistDoesNotExist(PLAYLIST_NAME);
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se la playlist non esiste")
+        public void deletePlaylist_notExisting_shouldThrow() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.deletePlaylist("Inesistente"));
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se la collezione è vuota")
+        public void deletePlaylist_emptyCollection_shouldThrow() {
+            assertEquals(0, playlistManager.getPlaylistCount(),
+                    "La collezione deve essere inizialmente vuota");
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.deletePlaylist(PLAYLIST_NAME));
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se il nome è null")
+        public void deletePlaylist_nullName_shouldThrow() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.deletePlaylist(null));
+        }
+
+        @Test
+        @DisplayName("dovrebbe eliminare solo la playlist specificata, lasciando le altre intatte")
+        public void deletePlaylist_shouldNotAffectOtherPlaylists() {
+            adapter.createPlaylist(PLAYLIST_NAME);
+            adapter.createPlaylist("My Playlist");
+
+            adapter.deletePlaylist(PLAYLIST_NAME);
+
+            assertPlaylistDoesNotExist(PLAYLIST_NAME);
+            assertPlaylistExists("My Playlist");
+        }
+    }
+
+    // =========================================================================
     // Gestione observer
     // =========================================================================
 
