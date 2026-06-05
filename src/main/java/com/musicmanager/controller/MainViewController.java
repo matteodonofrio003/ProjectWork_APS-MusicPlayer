@@ -18,6 +18,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 
 
 import javafx.scene.control.Label;
@@ -62,6 +63,9 @@ public class MainViewController implements PlaybackObserver {
 
     @FXML
     private Label lblTotalDuration;
+
+    @FXML
+    private HBox playbackModeContainer;
 
     private TextField titleField;
     private TextField authorField;
@@ -207,6 +211,17 @@ public class MainViewController implements PlaybackObserver {
     public void setNavigationListeners(Runnable onHomeClick, Runnable onCatalogClick) {
         if (btnHome != null) btnHome.setOnAction(event -> { if (onHomeClick != null) onHomeClick.run(); });
         if (btnCatalog != null) btnCatalog.setOnAction(event -> { if (onCatalogClick != null) onCatalogClick.run(); });
+    }
+
+    /**
+     * Restituisce il contenitore per i controlli di modalità di riproduzione.
+     * Il Bootstrapper lo usa per inserirvi programmaticamente la
+     * {@link com.musicmanager.view.PlaybackControlsView}.
+     *
+     * @return l'HBox contenitore, oppure {@code null} se il nodo FXML non è stato caricato
+     */
+    public HBox getPlaybackModeContainer() {
+        return playbackModeContainer;
     }
 
     public void setCreatePlaylistListener(Runnable onCreatePlaylist) {

@@ -12,6 +12,8 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.model.playback.SequentialStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
 
 /**
@@ -26,6 +28,7 @@ public class CatalogModelAdapter implements ICatalogModel {
     private final CopyOnWriteArrayList<CatalogObserver> observers = new CopyOnWriteArrayList<>();
     private final PlaylistManager playlistManager;
     private final PlaybackContext playbackContext = new PlaybackContext();
+    private final PlaybackEngine playbackEngine;
 
     /**
      * Costruttore aggiornato: accetta il PlaylistManager centralizzato dal Bootstrapper.
@@ -33,6 +36,7 @@ public class CatalogModelAdapter implements ICatalogModel {
     public CatalogModelAdapter(Catalog catalog, PlaylistManager playlistManager) {
         this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
         this.playlistManager = Objects.requireNonNull(playlistManager, "playlistManager must not be null");
+        this.playbackEngine = new PlaybackEngine(new SequentialStrategy());
     }
 
     /**
@@ -42,6 +46,16 @@ public class CatalogModelAdapter implements ICatalogModel {
      */
     public PlaybackContext getPlaybackContext() {
         return playbackContext;
+    }
+
+    /**
+     * Restituisce il motore di riproduzione (Context dello Strategy pattern e
+     * Subject dell'Observer per i cambi di modalità).
+     *
+     * @return il motore di riproduzione condiviso
+     */
+    public PlaybackEngine getPlaybackEngine() {
+        return playbackEngine;
     }
 
     @Override

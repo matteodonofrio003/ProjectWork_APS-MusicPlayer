@@ -69,6 +69,9 @@
                 <Slider fx:id="sliderProgress" min="0" max="100" HBox.hgrow="ALWAYS" disable="true" style="-fx-cursor: hand;" />
                 <Label fx:id="lblTotalDuration" text="00:00" style="-fx-text-fill: #34495e; -fx-font-size: 11;" />
             </HBox>
+            
+            <!-- Slot per i controlli di modalità (Sequential, Shuffle, Loop) inseriti programmaticamente -->
+            <HBox fx:id="playbackModeContainer" spacing="8.0" alignment="CENTER" />
         </HBox>
     </bottom>
     

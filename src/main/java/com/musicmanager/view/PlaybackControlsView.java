@@ -103,8 +103,10 @@ public class PlaybackControlsView extends HBox implements PlaybackView {
 
     /**
      * Traduce la modalità attiva nell'aspetto del pulsante Loop (etichetta e
-     * stile). Il loop è "acceso" solo per le modalità di ciclo, "spento" per
-     * Sequenziale e Shuffle.
+     * stile). Il pulsante è "acceso" quando è attivo il loop sull'intera coda,
+     * "spento" per Sequenziale e Shuffle. Se il loop sulla singola traccia è
+     * attivo (attivato dalla colonna Azioni della tabella), il pulsante viene
+     * mostrato con etichetta informativa ma senza alterare lo stato del toggle.
      *
      * @param mode modalità di riproduzione attiva spinta dal Model
      */

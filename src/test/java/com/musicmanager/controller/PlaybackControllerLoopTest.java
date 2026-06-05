@@ -18,6 +18,7 @@ import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.PlaybackMode;
 import com.musicmanager.model.playback.SequentialStrategy;
 import com.musicmanager.model.playback.ShuffleStrategy;
+import com.musicmanager.model.playback.state.PlaybackContext;
 import com.musicmanager.view.PlaybackView;
 
 /**
@@ -49,6 +50,7 @@ import com.musicmanager.view.PlaybackView;
 public class PlaybackControllerLoopTest {
 
     private PlaybackEngine engine;
+    private PlaybackContext context;
     private FakePlaybackView view;
 
     @BeforeEach
@@ -57,8 +59,9 @@ public class PlaybackControllerLoopTest {
         // registra come Observer del motore. Lo si crea per i suoi effetti di
         // wiring: il resto del test interagisce tramite la View e il motore.
         engine = new PlaybackEngine();
+        context = new PlaybackContext();
         view = new FakePlaybackView();
-        new PlaybackController(engine, view);
+        new PlaybackController(engine, view, context);
     }
 
     // =========================================================================
@@ -130,21 +133,19 @@ public class PlaybackControllerLoopTest {
          * Observer, riceve in tempo reale ogni transizione con il parametro corretto.
          */
         @Test
-        @DisplayName("Sequenziale → Loop coda → Loop traccia → Sequenziale, notificato in tempo reale")
+        @DisplayName("Sequenziale → Loop coda → Sequenziale, notificato in tempo reale")
         public void loopToggle_cyclesThroughModes_notifyingViewInRealTime() {
             // Arrange: si parte dalla modalità Sequenziale
             view.clickSequential();
 
-            // Act: tre attivazioni successive del toggle Loop
+            // Act: due attivazioni successive del toggle Loop
             view.clickLoop(); // → Loop intera coda
-            view.clickLoop(); // → Loop singola traccia
             view.clickLoop(); // → ritorno a Sequenziale
 
             // Assert: l'Observer ha ricevuto, in ordine, ogni transizione
             assertIterableEquals(
                     List.of(PlaybackMode.SEQUENTIAL,
                             PlaybackMode.LOOP_ENTIRE_QUEUE,
-                            PlaybackMode.LOOP_SINGLE_TRACK,
                             PlaybackMode.SEQUENTIAL),
                     view.notifiedModes(),
                     "La View deve essere notificata in real-time di ogni cambio di modalità");
@@ -197,11 +198,20 @@ public class PlaybackControllerLoopTest {
         }
 
         @Test
-        @DisplayName("Loop traccia → inietta una LoopStrategy in modalità SINGLE_TRACK")
-        public void loopTrack_injectsLoopStrategySingleTrack() {
-            // Act
-            view.clickLoop();
-            view.clickLoop();
+        @DisplayName("Loop singola traccia → inietta una LoopStrategy in modalità SINGLE_TRACK (azione diretta)")
+        public void loopSingleTrack_injectsLoopStrategySingleTrack() {
+            // Act: l'azione non parte dal main toggle, ma dalla colonna Azioni
+            PlaybackController controller = new PlaybackController(engine, view, context);
+            com.musicmanager.model.entities.Track dummyTrack = new com.musicmanager.model.entities.Track() {
+                @Override public String getTitle() { return "Title"; }
+                @Override public String getAuthor() { return "Author"; }
+                @Override public int getDuration() { return 100; }
+                @Override public String getGenre() { return "Genre"; }
+                @Override public int getYear() { return 2020; }
+                @Override public void play() {}
+                @Override public void updateMetadata(String title, String author, int duration, String genre, int year) {}
+            };
+            controller.handleLoopSingleTrack(dummyTrack);
 
             // Assert
             LoopStrategy strategy = assertInstanceOf(LoopStrategy.class, engine.getStrategy());
@@ -209,12 +219,11 @@ public class PlaybackControllerLoopTest {
         }
 
         @Test
-        @DisplayName("ritorno a Sequenziale → inietta una SequentialStrategy")
+        @DisplayName("ritorno a Sequenziale (dal loop coda) → inietta una SequentialStrategy")
         public void backToSequential_injectsSequentialStrategy() {
-            // Act: ciclo completo del toggle
-            view.clickLoop();
-            view.clickLoop();
-            view.clickLoop();
+            // Act: ciclo completo del toggle (2 click)
+            view.clickLoop(); // Entra in LOOP_ENTIRE_QUEUE
+            view.clickLoop(); // Torna a SEQUENTIAL
 
             // Assert
             assertInstanceOf(SequentialStrategy.class, engine.getStrategy());
@@ -243,8 +252,13 @@ public class PlaybackControllerLoopTest {
         @Test
         @DisplayName("dipendenze null → NullPointerException")
         public void nullDependencies_throwNpe() {
-            assertThrows(NullPointerException.class, () -> new PlaybackController(null, new FakePlaybackView()));
-            assertThrows(NullPointerException.class, () -> new PlaybackController(new PlaybackEngine(), null));
+            PlaybackEngine e = new PlaybackEngine();
+            PlaybackContext c = new PlaybackContext();
+            FakePlaybackView v = new FakePlaybackView();
+
+            assertThrows(NullPointerException.class, () -> new PlaybackController(null, v, c));
+            assertThrows(NullPointerException.class, () -> new PlaybackController(e, null, c));
+            assertThrows(NullPointerException.class, () -> new PlaybackController(e, v, null));
         }
     }
 }

@@ -42,6 +42,15 @@ import com.musicmanager.view.PlaybackView;
  *       modalità si rifletta in tempo reale sui controlli grafici.</li>
  * </ul>
  *
+ * <h2>Propagazione al PlaybackContext (bridge Iterator/Strategy)</h2>
+ * <p>Oltre a iniettare la strategia nel {@link PlaybackEngine} (per il
+ * tracciamento della modalità e la notifica Observer), il Controller propaga la
+ * stessa strategia al {@link PlaybackContext} tramite
+ * {@link PlaybackContext#setPlaybackStrategy(PlaybackStrategy)}, che ricostruisce
+ * a caldo l'{@code StrategyPlaylistIterator} senza interrompere la traccia in
+ * corso. In questo modo l'avanzamento automatico (fine traccia) e lo skip
+ * manuale seguono immediatamente la nuova modalità.</p>
+ *
  * <p><strong>Single source of truth:</strong> né la View né il Controller
  * conservano lo stato della modalità. Il toggle del Loop deriva il proprio
  * prossimo stato leggendo la modalità corrente dal Model
@@ -69,35 +78,24 @@ public class PlaybackController {
     private final PlaybackContext playbackContext;
 
     /**
-     * Costruisce il Controller per la gestione della modalità di riproduzione,
-     * agganciando i listener della View al Model e registrando la View come
-     * Observer del motore.
+     * Costruisce il Controller unificato che gestisce sia la selezione della
+     * modalità di riproduzione (Strategy/Observer) sia l'avanzamento (State/Skip).
      *
-     * @param playbackEngine Context/Subject del Model; non {@code null}
-     * @param playbackView   View dei controlli di riproduzione; non {@code null}
+     * <p>Il costruttore aggancia i listener della View agli handler del
+     * Controller e registra la View come Observer del motore per il feedback
+     * real-time della modalità attiva.</p>
+     *
+     * @param playbackEngine  Context/Subject del Model (Strategy + Observer); non {@code null}
+     * @param playbackView    View dei controlli di riproduzione; non {@code null}
+     * @param playbackContext Context del pattern State (thread di riproduzione); non {@code null}
      * @throws NullPointerException se una delle dipendenze è {@code null}
      */
-    public PlaybackController(PlaybackEngine playbackEngine, PlaybackView playbackView) {
+    public PlaybackController(PlaybackEngine playbackEngine, PlaybackView playbackView,
+                              PlaybackContext playbackContext) {
         this.playbackEngine = Objects.requireNonNull(playbackEngine, "Il PlaybackEngine non può essere null");
         this.playbackView = Objects.requireNonNull(playbackView, "La PlaybackView non può essere null");
-        this.playbackContext = null;
+        this.playbackContext = Objects.requireNonNull(playbackContext, "Il PlaybackContext non può essere null");
         bindListeners();
-    }
-
-    /**
-     * Costruisce il Controller per la gestione dell'avanzamento della
-     * riproduzione, associandolo al contesto di riproduzione (pattern State).
-     *
-     * @param playbackContext il contesto di riproduzione (Model); non {@code null}
-     * @throws IllegalArgumentException se {@code playbackContext} è {@code null}
-     */
-    public PlaybackController(PlaybackContext playbackContext) {
-        if (playbackContext == null) {
-            throw new IllegalArgumentException("PlaybackContext non può essere null");
-        }
-        this.playbackContext = playbackContext;
-        this.playbackEngine = null;
-        this.playbackView = null;
     }
 
     /**
@@ -130,18 +128,21 @@ public class PlaybackController {
     }
 
     /**
-     * Handler del toggle "Modalità Loop": fa avanzare ciclicamente lo stato del
-     * loop a partire dalla modalità corrente del Model. La sequenza del toggle è
-     * <em>nessun loop → loop coda → loop traccia → nessun loop</em>, dove "nessun
-     * loop" corrisponde al ritorno alla riproduzione {@link PlaybackMode#SEQUENTIAL}.
+     * Handler del toggle "Modalità Loop coda": alterna tra la modalità corrente
+     * e il loop dell'intera coda. Se il loop coda è già attivo, torna alla
+     * modalità Sequenziale; altrimenti attiva il loop coda.
+     *
+     * <p>Il loop della <em>singola traccia</em> non fa parte di questo toggle:
+     * è un'azione contestuale alla traccia, accessibile dalla colonna Azioni
+     * della tabella tramite {@link #handleLoopSingleTrack(com.musicmanager.model.entities.Track)}.</p>
      */
     private void onLoopToggled() {
         applyMode(nextLoopState(playbackEngine.getCurrentMode()));
     }
 
     /**
-     * Calcola lo stato successivo del toggle Loop a partire dalla modalità
-     * corrente (letta dal Model, unica fonte di verità).
+     * Calcola lo stato successivo del toggle Loop (2-state: off ↔ loop coda)
+     * a partire dalla modalità corrente (letta dal Model, unica fonte di verità).
      *
      * @param current modalità attualmente attiva, oppure {@code null} se nessuna
      *                modalità è ancora stata applicata
@@ -149,24 +150,26 @@ public class PlaybackController {
      */
     private PlaybackMode nextLoopState(PlaybackMode current) {
         if (current == PlaybackMode.LOOP_ENTIRE_QUEUE) {
-            return PlaybackMode.LOOP_SINGLE_TRACK;
-        }
-        if (current == PlaybackMode.LOOP_SINGLE_TRACK) {
             return PlaybackMode.SEQUENTIAL;
         }
-        // Non in loop (Sequenziale, Shuffle o stato iniziale): si entra nel ciclo.
+        // Da Sequenziale, Shuffle, Loop traccia o stato iniziale → loop coda.
         return PlaybackMode.LOOP_ENTIRE_QUEUE;
     }
 
     /**
      * Punto di applicazione centralizzato (DRY) di una modalità: costruisce la
-     * strategia concreta corrispondente e la inietta nel motore tramite il
-     * setter mode-aware, che provvede a notificare gli Observer.
+     * strategia concreta corrispondente e la inietta sia nel motore (per il
+     * tracciamento della modalità e la notifica Observer) sia nel contesto di
+     * riproduzione (per il bridge Iterator/Strategy a caldo).
      *
      * @param mode modalità di riproduzione da attivare
      */
     private void applyMode(PlaybackMode mode) {
-        playbackEngine.setStrategy(strategyFor(mode), mode);
+        PlaybackStrategy strategy = strategyFor(mode);
+        // 1. Inietta nel PlaybackEngine (Strategy Context + Observer notification)
+        playbackEngine.setStrategy(strategy, mode);
+        // 2. Propaga al PlaybackContext (ricostruisce l'iteratore a caldo)
+        playbackContext.setPlaybackStrategy(strategy);
         logger.debug("Modalità di riproduzione impostata: {}", mode);
     }
 
@@ -195,5 +198,20 @@ public class PlaybackController {
      */
     public void handleSkip() {
         playbackContext.skipTrack();
+    }
+
+    /**
+     * Gestisce l'azione "Loop singola traccia" richiesta dalla colonna Azioni
+     * della tabella. Carica la traccia nel contesto e applica la modalità
+     * {@link PlaybackMode#LOOP_SINGLE_TRACK}.
+     *
+     * @param track la traccia da mettere in loop; non {@code null}
+     */
+    public void handleLoopSingleTrack(com.musicmanager.model.entities.Track track) {
+        java.util.Objects.requireNonNull(track, "La traccia non può essere null");
+        playbackContext.loadTrack(track);
+        applyMode(PlaybackMode.LOOP_SINGLE_TRACK);
+        playbackContext.play();
+        logger.debug("Loop singola traccia attivato: \"{}\"", track.getTitle());
     }
 }

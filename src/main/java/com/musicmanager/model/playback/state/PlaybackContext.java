@@ -12,6 +12,8 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.PlaylistIterator;
 import com.musicmanager.model.entities.SequentialPlaylistIterator;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackStrategy;
+import com.musicmanager.model.playback.StrategyPlaylistIterator;
 import com.musicmanager.view.observers.PlaybackObserver;
 
 /**
@@ -23,7 +25,22 @@ public class PlaybackContext {
 
     private PlaybackState currentState;
     private final List<Track> tracks;
-    private PlaylistIterator currentIterator;
+
+    /**
+     * Iteratore di avanzamento corrente. {@code volatile} perché può essere
+     * sostituito dal thread della UI (al cambio di modalità) mentre il thread di
+     * riproduzione lo legge al termine di una traccia.
+     */
+    private volatile PlaylistIterator currentIterator;
+
+    /**
+     * Strategia (modalità) che decide il brano successivo: Sequenziale, Shuffle
+     * o Loop. Quando è {@code null} l'avanzamento usa l'iteratore sequenziale di
+     * default; quando è impostata, l'iteratore corrente è uno
+     * {@link StrategyPlaylistIterator} che la incapsula.
+     */
+    private volatile PlaybackStrategy currentStrategy;
+
     private Track currentTrack;
 
     /** Secondo corrente della riproduzione (preservato alla pausa). */
@@ -248,6 +265,7 @@ public class PlaybackContext {
         this.tracks.add(track);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
+        installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
         logger.info("Traccia caricata: \"{}\" — {}", track.getTitle(), track.getAuthor());
@@ -284,6 +302,7 @@ public class PlaybackContext {
             this.currentIterator = new SequentialPlaylistIterator(this.tracks);
             this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
         }
+        installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         
         this.currentSecond = 0;
         this.currentState = new PausedState();
@@ -311,6 +330,7 @@ public class PlaybackContext {
         this.tracks.addAll(playlist);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
+        installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
         logger.info("Playlist caricata con {} tracce", playlist.size());
@@ -326,6 +346,43 @@ public class PlaybackContext {
         this.currentTrack = (iterator != null && iterator.hasNext()) ? iterator.next() : null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
+    }
+
+    /**
+     * Applica una <strong>modalità di riproduzione</strong> (Sequenziale,
+     * Shuffle, Loop) installando la {@link PlaybackStrategy} che seleziona il
+     * brano successivo, <strong>senza interrompere</strong> la traccia in corso.
+     *
+     * <p>L'iteratore di avanzamento viene ricostruito come
+     * {@link StrategyPlaylistIterator} a partire dalla posizione corrente: il
+     * brano in riproduzione prosegue invariato (stato e secondo corrente non
+     * vengono toccati) e solo gli avanzamenti successivi — skip manuale o fine
+     * traccia — seguono la nuova modalità. La modalità resta attiva anche per i
+     * caricamenti successivi di tracce o playlist.</p>
+     *
+     * @param strategy la strategia di modalità da applicare; non {@code null}
+     * @throws NullPointerException se {@code strategy} è {@code null}
+     */
+    public void setPlaybackStrategy(PlaybackStrategy strategy) {
+        this.currentStrategy = Objects.requireNonNull(strategy, "La strategia di riproduzione non può essere null");
+        // Avvia un ciclo pulito (rilevante per le strategie stateful come Shuffle).
+        strategy.reset();
+        installStrategyIterator();
+        logger.debug("Modalità di riproduzione applicata: {}", strategy.getClass().getSimpleName());
+    }
+
+    /**
+     * (Ri)costruisce l'iteratore di avanzamento a partire dalla
+     * {@link #currentStrategy}, posizionandolo sul brano attualmente
+     * selezionato. È un no-op finché nessuna modalità è stata impostata, così da
+     * preservare l'avanzamento sequenziale di default.
+     */
+    private void installStrategyIterator() {
+        if (currentStrategy == null) {
+            return;
+        }
+        int startIndex = (currentTrack != null) ? tracks.indexOf(currentTrack) : -1;
+        this.currentIterator = new StrategyPlaylistIterator(tracks, currentStrategy, startIndex);
     }
 
     /**

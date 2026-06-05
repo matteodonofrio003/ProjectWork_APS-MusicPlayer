@@ -17,6 +17,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import com.musicmanager.view.observers.PlaybackObserver;
 import javafx.application.Platform;
 
@@ -49,6 +50,7 @@ public class PlaylistViewController implements PlaybackObserver {
     private AddTracksListener addTracksListener;
     private RemoveTrackListener removeTrackListener;
     private PlayTrackListener playTrackListener;
+    private LoopTrackListener loopTrackListener;
     private Runnable playPlaylistListener;
     private TableView<Track> playlistTable;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
@@ -327,29 +329,53 @@ public class PlaylistViewController implements PlaybackObserver {
         yearCol.setPrefWidth(80);
 
         TableColumn<Track, Void> removeCol = new TableColumn<>("Azioni");
-        removeCol.setPrefWidth(80);
+        removeCol.setPrefWidth(100);
         removeCol.setResizable(false);
         removeCol.setSortable(false);
         removeCol.setCellFactory(col -> new TableCell<>() {
-            private final Button btn = new Button("×");
+            private final Button loopBtn = new Button("\uD83D\uDD02");
+            private final Button removeBtn = new Button("×");
+            private final HBox box = new HBox(6, loopBtn, removeBtn);
             {
-                btn.setStyle(
+                box.setAlignment(javafx.geometry.Pos.CENTER);
+
+                // Stile bottone Loop traccia
+                loopBtn.setStyle(
+                    "-fx-font-size: 11; " +
+                    "-fx-text-fill: white; " +
+                    "-fx-background-color: #2980b9; " +
+                    "-fx-cursor: hand; " +
+                    "-fx-alignment: center; " +
+                    "-fx-min-width: 26; -fx-max-width: 26; " +
+                    "-fx-min-height: 26; -fx-max-height: 26; " +
+                    "-fx-padding: 0; " +
+                    "-fx-background-radius: 999;"
+                );
+                loopBtn.setOnMouseEntered(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #1f6da3;"));
+                loopBtn.setOnMouseExited(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #2980b9;"));
+                loopBtn.setOnAction(event -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size() && loopTrackListener != null) {
+                        loopTrackListener.onLoopTrack(getTableView().getItems().get(idx));
+                    }
+                });
+
+                // Stile bottone Remove
+                removeBtn.setStyle(
                     "-fx-font-size: 13; " +
                     "-fx-font-weight: bold; " +
                     "-fx-text-fill: white; " +
                     "-fx-background-color: #e74c3c; " +
                     "-fx-cursor: hand; " +
                     "-fx-alignment: center; " +
-                    "-fx-min-width: 26; " +
-                    "-fx-max-width: 26; " +
-                    "-fx-min-height: 26; " +
-                    "-fx-max-height: 26; " +
+                    "-fx-min-width: 26; -fx-max-width: 26; " +
+                    "-fx-min-height: 26; -fx-max-height: 26; " +
                     "-fx-padding: 0; " +
                     "-fx-background-radius: 999;"
                 );
-                btn.setOnMouseEntered(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #c0392b;"));
-                btn.setOnMouseExited(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #e74c3c;"));
-                btn.setOnAction(event -> {
+                removeBtn.setOnMouseEntered(e -> removeBtn.setStyle(removeBtn.getStyle() + "-fx-background-color: #c0392b;"));
+                removeBtn.setOnMouseExited(e -> removeBtn.setStyle(removeBtn.getStyle() + "-fx-background-color: #e74c3c;"));
+                removeBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && removeTrackListener != null) {
                         removeTrackListener.onRemoveTrack(getTableView().getItems().get(idx));
@@ -360,7 +386,7 @@ public class PlaylistViewController implements PlaybackObserver {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : btn);
+                setGraphic(empty ? null : box);
             }
         });
 
@@ -416,5 +442,21 @@ public class PlaylistViewController implements PlaybackObserver {
 
     public interface PlayTrackListener {
         void onPlayTrack(Track track);
+    }
+
+    /**
+     * Listener per l'azione "Loop singola traccia" dalla colonna Azioni.
+     */
+    public interface LoopTrackListener {
+        void onLoopTrack(Track track);
+    }
+
+    /**
+     * Registra il listener per il bottone "Loop traccia" nella colonna Azioni.
+     *
+     * @param listener il listener del controller
+     */
+    public void setLoopTrackListener(LoopTrackListener listener) {
+        this.loopTrackListener = listener;
     }
 }

@@ -12,6 +12,8 @@ import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.view.PlaybackControlsView;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -167,10 +169,27 @@ public class Bootstrapper {
             () -> { mainViewController.clearActivePlaylist(); showCatalogView(); }
         );
 
-        // Inizializzazione della logica di riproduzione (business logic).
-        // L'evento di skip è ora collegato all'interfaccia grafica.
-        PlaybackController playbackController = new PlaybackController(model.getPlaybackContext());
+        // Inizializzazione unificata della logica di riproduzione.
+        // Crea il PlaybackEngine (Context Strategy + Subject Observer), la
+        // PlaybackControlsView (bottoni Sequential/Shuffle/Loop) e il
+        // PlaybackController che li collega al PlaybackContext (pattern State).
+        PlaybackEngine playbackEngine = model.getPlaybackEngine();
+        PlaybackControlsView playbackControlsView = new PlaybackControlsView();
+        PlaybackController playbackController = new PlaybackController(
+                playbackEngine, playbackControlsView, model.getPlaybackContext());
+
+        // Inserisce i controlli di modalità nella bottom bar via lo slot FXML.
+        javafx.scene.layout.HBox modeContainer = mainViewController.getPlaybackModeContainer();
+        if (modeContainer != null) {
+            modeContainer.getChildren().add(playbackControlsView);
+        }
+
+        // Collega lo skip all'interfaccia grafica.
         mainViewController.setOnSkipClickListener(() -> playbackController.handleSkip());
+
+        // Collega il listener del loop traccia per la colonna azioni delle tabelle
+        catalogViewController.addLoopTrackListener(track -> playbackController.handleLoopSingleTrack(track));
+        playlistViewController.setLoopTrackListener(track -> playbackController.handleLoopSingleTrack(track));
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 

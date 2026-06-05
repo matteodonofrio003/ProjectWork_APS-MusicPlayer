@@ -20,6 +20,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.util.converter.IntegerStringConverter;
+import javafx.scene.layout.HBox;
 
 /**
  * Controller JavaFX per la visualizzazione tabellare del catalogo delle tracce.
@@ -61,6 +62,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     private final ObservableList<Track> tracks = FXCollections.observableArrayList();
     private RemoveTrackListener removeTrackListener;
     private PlayTrackListener playTrackListener;
+    private LoopTrackListener loopTrackListener;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private boolean isPlaybackSource = false;
 
@@ -278,45 +280,60 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     }
 
     /**
-     * Configura la colonna di eliminazione con pulsanti nelle righe.
-     * Crea un pulsante "X" per ogni traccia che chiama il listener di rimozione.
+     * Configura la colonna Azioni con due pulsanti per ogni riga:
+     * un pulsante "🔂" per il loop della singola traccia e un pulsante "×" per
+     * la rimozione. Entrambi sono contenuti in un HBox.
      */
     private void configureDeleteColumn() {
-        // Crea una nuova colonna per i pulsanti delete
-        TableColumn<Track, Void> deleteColumn = new TableColumn<>("Azioni");
-        deleteColumn.setPrefWidth(80);
-        deleteColumn.setResizable(false);
-        deleteColumn.setSortable(false);
+        TableColumn<Track, Void> actionsColumn = new TableColumn<>("Azioni");
+        actionsColumn.setPrefWidth(100);
+        actionsColumn.setResizable(false);
+        actionsColumn.setSortable(false);
 
-        // Crea la cell factory che genera un pulsante per ogni riga
-        deleteColumn.setCellFactory(col -> new TableCell<Track, Void>() {
+        actionsColumn.setCellFactory(col -> new TableCell<Track, Void>() {
+            private final Button loopBtn = new Button("\uD83D\uDD02");
             private final Button deleteBtn = new Button("×");
+            private final HBox box = new HBox(6, loopBtn, deleteBtn);
 
             {
-                // Stile flat-design per un pulsante tondo rosso con X bianca
+                box.setAlignment(javafx.geometry.Pos.CENTER);
+
+                // Stile bottone Loop traccia
+                loopBtn.setStyle(
+                    "-fx-font-size: 11; " +
+                    "-fx-text-fill: white; " +
+                    "-fx-background-color: #2980b9; " +
+                    "-fx-cursor: hand; " +
+                    "-fx-alignment: center; " +
+                    "-fx-min-width: 26; -fx-max-width: 26; " +
+                    "-fx-min-height: 26; -fx-max-height: 26; " +
+                    "-fx-padding: 0; " +
+                    "-fx-background-radius: 999;"
+                );
+                loopBtn.setOnMouseEntered(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #1f6da3;"));
+                loopBtn.setOnMouseExited(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #2980b9;"));
+                loopBtn.setOnAction(event -> {
+                    Track track = getTableView().getItems().get(getIndex());
+                    if (loopTrackListener != null && track != null) {
+                        loopTrackListener.onLoopTrack(track);
+                    }
+                });
+
+                // Stile bottone Delete (invariato)
                 deleteBtn.setStyle(
                     "-fx-font-size: 13; " +
                     "-fx-font-weight: bold; " +
                     "-fx-text-fill: white; " +
-                    "-fx-background-color: #e74c3c; " + // Rosso flat (Alizarin)
+                    "-fx-background-color: #e74c3c; " +
                     "-fx-cursor: hand; " +
                     "-fx-alignment: center; " +
-                    
-                    // Forza il pulsante a rimanere un cerchio perfetto (dimensioni fisse 26x26)
-                    "-fx-min-width: 26; " +
-                    "-fx-max-width: 26; " +
-                    "-fx-min-height: 26; " +
-                    "-fx-max-height: 26; " +
-                    "-fx-padding: 0; " + 
-                    
-                    // Arrotonda gli angoli al massimo per renderlo sferico
-                    "-fx-background-radius: 999;" 
+                    "-fx-min-width: 26; -fx-max-width: 26; " +
+                    "-fx-min-height: 26; -fx-max-height: 26; " +
+                    "-fx-padding: 0; " +
+                    "-fx-background-radius: 999;"
                 );
-                
-                // Effetto hover opzionale: diventa di un rosso leggermente più scuro quando ci passi sopra
                 deleteBtn.setOnMouseEntered(e -> deleteBtn.setStyle(deleteBtn.getStyle() + "-fx-background-color: #c0392b;"));
                 deleteBtn.setOnMouseExited(e -> deleteBtn.setStyle(deleteBtn.getStyle() + "-fx-background-color: #e74c3c;"));
-
                 deleteBtn.setOnAction(event -> {
                     Track track = getTableView().getItems().get(getIndex());
                     if (removeTrackListener != null && track != null) {
@@ -331,13 +348,13 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                 if (empty) {
                     setGraphic(null);
                 } else {
-                    setGraphic(deleteBtn);
+                    setGraphic(box);
                 }
             }
         });
 
-        trackTable.getColumns().add(deleteColumn);
-        logger.debug("Colonna delete configurata");
+        trackTable.getColumns().add(actionsColumn);
+        logger.debug("Colonna azioni configurata (loop traccia + delete)");
     }
 
     /**
@@ -391,5 +408,21 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
     public interface PlayTrackListener {
         void onPlayTrack(Track track);
+    }
+
+    /**
+     * Listener per l'azione "Loop singola traccia" dalla colonna Azioni.
+     */
+    public interface LoopTrackListener {
+        void onLoopTrack(Track track);
+    }
+
+    /**
+     * Registra il listener per il bottone "Loop traccia" nella colonna Azioni.
+     *
+     * @param listener il listener del controller
+     */
+    public void addLoopTrackListener(LoopTrackListener listener) {
+        this.loopTrackListener = listener;
     }
 }
