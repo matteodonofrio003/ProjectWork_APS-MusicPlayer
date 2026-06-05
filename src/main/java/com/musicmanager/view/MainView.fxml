@@ -4,7 +4,9 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Slider?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane prefHeight="700.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/21" 
@@ -45,5 +47,28 @@
             <!-- Le viste vengono inserite qui dinamicamente -->
         </BorderPane>
     </center>
+
+    <!-- BOTTOM: Player Controls Bar -->
+    <bottom>
+        <HBox spacing="20.0" style="-fx-background-color: #f9f9f9; -fx-padding: 12 20 12 20; -fx-alignment: center; -fx-border-color: #e0e0e0; -fx-border-width: 1 0 0 0;">
+            <!-- Current Track Info -->
+            <VBox alignment="CENTER_LEFT" prefWidth="250.0">
+                <Label fx:id="lblCurrentTrackTitle" text="Nessun brano in riproduzione" style="-fx-text-fill: #2c3e50; -fx-font-size: 13; -fx-font-weight: bold;" />
+                <Label fx:id="lblCurrentTrackArtist" text="-" style="-fx-text-fill: #7f8c8d; -fx-font-size: 11;" />
+            </VBox>
+            
+            <!-- Controls buttons -->
+            <HBox spacing="10.0" alignment="CENTER">
+                <Button fx:id="btnPlayPause" text="▶" style="-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;" />
+            </HBox>
+            
+            <!-- Progress Bar and Time -->
+            <HBox spacing="10.0" alignment="CENTER" HBox.hgrow="ALWAYS">
+                <Label fx:id="lblCurrentTime" text="00:00" style="-fx-text-fill: #34495e; -fx-font-size: 11;" />
+                <Slider fx:id="sliderProgress" min="0" max="100" HBox.hgrow="ALWAYS" disable="true" style="-fx-cursor: hand;" />
+                <Label fx:id="lblTotalDuration" text="00:00" style="-fx-text-fill: #34495e; -fx-font-size: 11;" />
+            </HBox>
+        </HBox>
+    </bottom>
     
 </BorderPane>

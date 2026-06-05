@@ -5,16 +5,24 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.model.entities.Track;
+import com.musicmanager.view.observers.PlaybackObserver;
+
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 
-public class MainViewController {
+
+import javafx.scene.control.Label;
+
+public class MainViewController implements PlaybackObserver {
 
     private static final Logger logger = LoggerFactory.getLogger(MainViewController.class);
 
@@ -33,6 +41,25 @@ public class MainViewController {
     @FXML
     private BorderPane catalogContainer;
 
+    // Player bottom bar bindings
+    @FXML
+    private Label lblCurrentTrackTitle;
+
+    @FXML
+    private Label lblCurrentTrackArtist;
+
+    @FXML
+    private Button btnPlayPause;
+
+    @FXML
+    private Label lblCurrentTime;
+
+    @FXML
+    private Slider sliderProgress;
+
+    @FXML
+    private Label lblTotalDuration;
+
     private TextField titleField;
     private TextField authorField;
     private TextField durationField;
@@ -43,9 +70,72 @@ public class MainViewController {
     private SubmitTrackListener submitListener;
     private String activePlaylistName = null;
 
+    private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
+    private Runnable onPlayPauseClick;
+
     @FXML
     public void initialize() {
         logger.debug("MainViewController correttamente istanziato");
+        if (btnPlayPause != null) {
+            btnPlayPause.setOnAction(event -> {
+                if (onPlayPauseClick != null) {
+                    onPlayPauseClick.run();
+                }
+            });
+        }
+    }
+
+    public void setPlaybackContext(com.musicmanager.model.playback.state.PlaybackContext context) {
+        this.playbackContext = context;
+    }
+
+    public void setOnPlayPauseClickListener(Runnable listener) {
+        this.onPlayPauseClick = listener;
+    }
+
+    @Override
+    public void update(Track track, int time) {
+        Platform.runLater(() -> {
+            if (track == null) {
+                lblCurrentTrackTitle.setText("Nessun brano in riproduzione");
+                lblCurrentTrackArtist.setText("-");
+                btnPlayPause.setText("▶");
+                lblCurrentTime.setText("00:00");
+                lblTotalDuration.setText("00:00");
+                sliderProgress.setValue(0);
+                sliderProgress.setDisable(true);
+            } else {
+                lblCurrentTrackTitle.setText(track.getTitle());
+                lblCurrentTrackArtist.setText(track.getAuthor());
+                
+                boolean isPlaying = false;
+                if (playbackContext != null) {
+                    isPlaying = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
+                }
+                btnPlayPause.setText(isPlaying ? "⏸" : "▶");
+                btnPlayPause.setStyle(isPlaying ? 
+                    "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #e67e22; -fx-text-fill: white; -fx-cursor: hand;" : 
+                    "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;"
+                );
+                
+                lblCurrentTime.setText(formatDuration(time));
+                lblTotalDuration.setText(formatDuration(track.getDuration()));
+                
+                sliderProgress.setDisable(false);
+                if (track.getDuration() > 0) {
+                    double progress = ((double) time / track.getDuration()) * 100.0;
+                    sliderProgress.setValue(progress);
+                } else {
+                    sliderProgress.setValue(0);
+                }
+            }
+        });
+    }
+
+    private String formatDuration(int seconds) {
+        int minutes = seconds / 60;
+        int secs = seconds % 60;
+        return String.format("%d:%02d", minutes, secs);
     }
 
     public String getTitleInput() { return titleField != null ? titleField.getText() : ""; }

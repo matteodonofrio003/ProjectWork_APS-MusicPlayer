@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.state.PlaybackContext;
 
 /**
  * Adapter che conforma il {@link Catalog} del dominio al contratto
@@ -24,6 +25,7 @@ public class CatalogModelAdapter implements ICatalogModel {
     private final Catalog catalog;
     private final CopyOnWriteArrayList<CatalogObserver> observers = new CopyOnWriteArrayList<>();
     private final PlaylistManager playlistManager;
+    private final PlaybackContext playbackContext = new PlaybackContext();
 
     /**
      * Costruttore aggiornato: accetta il PlaylistManager centralizzato dal Bootstrapper.
@@ -31,6 +33,15 @@ public class CatalogModelAdapter implements ICatalogModel {
     public CatalogModelAdapter(Catalog catalog, PlaylistManager playlistManager) {
         this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
         this.playlistManager = Objects.requireNonNull(playlistManager, "playlistManager must not be null");
+    }
+
+    /**
+     * Restituisce il contesto di riproduzione.
+     *
+     * @return il contesto di riproduzione corrente
+     */
+    public PlaybackContext getPlaybackContext() {
+        return playbackContext;
     }
 
     @Override
@@ -48,6 +59,13 @@ public class CatalogModelAdapter implements ICatalogModel {
     public void removeTrack(Track track) {
         if (catalog.removeTrack(track)) {
             logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
+            
+            // Se la traccia rimossa è quella in riproduzione, resetta il playback
+            Track activeTrack = playbackContext.getCurrentTrack();
+            if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
+                playbackContext.reset();
+            }
+            
             notifyObservers();
         }
     }
@@ -160,6 +178,12 @@ public class CatalogModelAdapter implements ICatalogModel {
         boolean removed = playlist.removeTrack(track);
         if (removed) {
             logger.debug("Traccia \"{}\" rimossa dalla playlist \"{}\"", track.getTitle(), playlistName);
+            
+            // Se la traccia rimossa è quella in riproduzione, resetta il playback
+            Track activeTrack = playbackContext.getCurrentTrack();
+            if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
+                playbackContext.reset();
+            }
         }
         return removed;
     }
