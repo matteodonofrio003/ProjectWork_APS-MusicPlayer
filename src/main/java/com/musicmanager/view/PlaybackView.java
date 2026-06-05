@@ -31,4 +31,16 @@ public interface PlaybackView {
      * @param action callback fornita dal Controller; non {@code null}
      */
     void addSequentialModeListener(Runnable action);
+
+    /**
+     * Registra l'azione da eseguire quando l'utente seleziona la modalità di
+     * riproduzione <strong>Shuffle</strong> (casuale).
+     *
+     * <p>Come per la modalità sequenziale, al verificarsi dell'evento la View si
+     * limita a invocare l'azione fornita, senza interpretarla né conoscere la
+     * strategia che verrà applicata dal Controller.</p>
+     *
+     * @param action callback fornita dal Controller; non {@code null}
+     */
+    void addShuffleModeListener(Runnable action);
 }

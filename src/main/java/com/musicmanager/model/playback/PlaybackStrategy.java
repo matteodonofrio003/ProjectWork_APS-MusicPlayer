@@ -51,4 +51,26 @@ public interface PlaybackStrategy {
      *         coda vuota).
      */
     Optional<Track> nextTrack(List<Track> queue, int currentIndex);
+
+    /**
+     * Reimposta lo stato interno della strategia, su richiesta <em>esplicita</em>
+     * del Context, così che la successiva invocazione di
+     * {@link #nextTrack(List, int)} riparta da un ciclo pulito.
+     *
+     * <p>Le strategie <strong>stateless</strong> (es. {@link SequentialStrategy})
+     * non conservano alcuno stato tra le chiamate: per esse l'operazione non ha
+     * effetto. È per questo fornita come metodo {@code default} vuoto, in modo
+     * da non imporre modifiche alle implementazioni esistenti (compatibilità
+     * all'indietro, principio Open/Closed).</p>
+     *
+     * <p>Le strategie <strong>stateful</strong> (es. {@link ShuffleStrategy})
+     * devono invece sovrascrivere questo metodo per azzerare il proprio stato
+     * (ad esempio la sequenza casuale pre-calcolata). Ciò rende la gestione del
+     * ciclo robusta e deterministica anche quando le euristiche basate
+     * sull'indice corrente o sulla dimensione della coda non sarebbero
+     * sufficienti (es. coda sostituita con una di pari dimensione).</p>
+     */
+    default void reset() {
+        // No-op di default: le strategie stateless non hanno stato da reimpostare.
+    }
 }
