@@ -12,13 +12,22 @@ import com.musicmanager.model.playback.PlaybackMode;
 import com.musicmanager.model.playback.PlaybackStrategy;
 import com.musicmanager.model.playback.SequentialStrategy;
 import com.musicmanager.model.playback.ShuffleStrategy;
+import com.musicmanager.model.playback.state.PlaybackContext;
 import com.musicmanager.view.PlaybackView;
 
 /**
- * Controller dei controlli di riproduzione: collega gli eventi della
- * {@link PlaybackView} alle modifiche di stato del Model {@link PlaybackEngine}
- * (Task T13.3, T14.2, T15.2).
+ * Controller dei controlli di riproduzione. Collega gli eventi della View al
+ * Model lungo due assi complementari, frutto dell'integrazione delle due linee
+ * di sviluppo (Task T13.3, T14.2, T15.2):
+ * <ul>
+ *   <li><strong>Selezione della modalità (Strategy + Observer):</strong> collega
+ *       la {@link PlaybackView} al {@link PlaybackEngine} (Context dello Strategy
+ *       e Subject Observer della modalità);</li>
+ *   <li><strong>Avanzamento della riproduzione (State):</strong> inoltra le
+ *       richieste di skip al {@link PlaybackContext} (Context del pattern State).</li>
+ * </ul>
  *
+ * <h2>Wiring della modalità (View ↔ PlaybackEngine)</h2>
  * <p>È l'<strong>unico</strong> componente a conoscere sia la View sia la
  * specifica implementazione del Model: il Context {@link PlaybackEngine} e le
  * strategie concrete ({@link SequentialStrategy}, {@link ShuffleStrategy},
@@ -45,6 +54,7 @@ import com.musicmanager.view.PlaybackView;
  *
  * @see PlaybackView
  * @see PlaybackEngine
+ * @see PlaybackContext
  * @see PlaybackMode
  * @see SequentialStrategy
  * @see ShuffleStrategy
@@ -56,10 +66,12 @@ public class PlaybackController {
 
     private final PlaybackEngine playbackEngine;
     private final PlaybackView playbackView;
+    private final PlaybackContext playbackContext;
 
     /**
-     * Costruisce il Controller agganciando i listener della View al Model e
-     * registrando la View come Observer del motore.
+     * Costruisce il Controller per la gestione della modalità di riproduzione,
+     * agganciando i listener della View al Model e registrando la View come
+     * Observer del motore.
      *
      * @param playbackEngine Context/Subject del Model; non {@code null}
      * @param playbackView   View dei controlli di riproduzione; non {@code null}
@@ -68,7 +80,24 @@ public class PlaybackController {
     public PlaybackController(PlaybackEngine playbackEngine, PlaybackView playbackView) {
         this.playbackEngine = Objects.requireNonNull(playbackEngine, "Il PlaybackEngine non può essere null");
         this.playbackView = Objects.requireNonNull(playbackView, "La PlaybackView non può essere null");
+        this.playbackContext = null;
         bindListeners();
+    }
+
+    /**
+     * Costruisce il Controller per la gestione dell'avanzamento della
+     * riproduzione, associandolo al contesto di riproduzione (pattern State).
+     *
+     * @param playbackContext il contesto di riproduzione (Model); non {@code null}
+     * @throws IllegalArgumentException se {@code playbackContext} è {@code null}
+     */
+    public PlaybackController(PlaybackContext playbackContext) {
+        if (playbackContext == null) {
+            throw new IllegalArgumentException("PlaybackContext non può essere null");
+        }
+        this.playbackContext = playbackContext;
+        this.playbackEngine = null;
+        this.playbackView = null;
     }
 
     /**
@@ -158,5 +187,13 @@ public class PlaybackController {
             case LOOP_SINGLE_TRACK -> new LoopStrategy(LoopMode.SINGLE_TRACK);
             case LOOP_ENTIRE_QUEUE -> new LoopStrategy(LoopMode.ENTIRE_QUEUE);
         };
+    }
+
+    /**
+     * Gestisce l'azione di Skip. Inoltra la richiesta al contesto di
+     * riproduzione (pattern State).
+     */
+    public void handleSkip() {
+        playbackContext.skipTrack();
     }
 }

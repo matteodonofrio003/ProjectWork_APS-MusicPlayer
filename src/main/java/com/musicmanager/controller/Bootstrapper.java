@@ -41,6 +41,8 @@ public class Bootstrapper {
     private Parent playlistRoot;
     private Parent homeRoot;
     private Parent addTrackRoot;
+    
+    private String activePlaylistName;
 
     public Bootstrapper() {
         this.catalog = new Catalog();
@@ -78,6 +80,72 @@ public class Bootstrapper {
         // Registra l'observer per l'aggiornamento automatico in tempo reale
         model.addObserver(catalogViewController);
 
+        // Cablaggio del player e degli observer di playback
+        mainViewController.setPlaybackContext(model.getPlaybackContext());
+        model.getPlaybackContext().addObserver(mainViewController);
+        
+        catalogViewController.setPlaybackContext(model.getPlaybackContext());
+        model.getPlaybackContext().addObserver(catalogViewController);
+
+        playlistViewController.setPlaybackContext(model.getPlaybackContext());
+        model.getPlaybackContext().addObserver(playlistViewController);
+
+        mainViewController.setOnPlayPauseClickListener(() -> {
+            com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
+            if (pbCtx.getCurrentTrack() != null) {
+                if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PlayingState) {
+                    pbCtx.pause();
+                } else if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PausedState) {
+                    pbCtx.play();
+                }
+            }
+        });
+
+        // Handler per riproduzione da catalogo
+        catalogViewController.addPlayTrackListener(track -> {
+            if (track != null) {
+                catalogViewController.setIsPlaybackSource(true);
+                playlistViewController.setIsPlaybackSource(false);
+                com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
+                Track currentlyPlaying = pbCtx.getCurrentTrack();
+                if (currentlyPlaying != null && currentlyPlaying.getTitle().equals(track.getTitle()) && currentlyPlaying.getAuthor().equals(track.getAuthor())) {
+                    if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PlayingState) {
+                        pbCtx.pause();
+                    } else {
+                        pbCtx.play();
+                    }
+                } else {
+                    pbCtx.loadContext(model.getAllTracks(), track);
+                    pbCtx.play();
+                }
+            }
+        });
+
+        // Handler per riproduzione da playlist
+        playlistViewController.setPlayTrackListener(track -> {
+            if (track != null) {
+                playlistViewController.setIsPlaybackSource(true);
+                catalogViewController.setIsPlaybackSource(false);
+                com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
+                Track currentlyPlaying = pbCtx.getCurrentTrack();
+                if (currentlyPlaying != null && currentlyPlaying.getTitle().equals(track.getTitle()) && currentlyPlaying.getAuthor().equals(track.getAuthor())) {
+                    if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PlayingState) {
+                        pbCtx.pause();
+                    } else {
+                        pbCtx.play();
+                    }
+                } else {
+                    if (activePlaylistName != null) {
+                        List<Track> tracks = model.getTracksFromPlaylist(activePlaylistName);
+                        pbCtx.loadContext(tracks, track);
+                    } else {
+                        pbCtx.loadTrack(track);
+                    }
+                    pbCtx.play();
+                }
+            }
+        });
+
         // Handler eliminazione traccia
         catalogViewController.addRemoveTrackListener(track -> {
             if (track != null) {
@@ -98,6 +166,11 @@ public class Bootstrapper {
             () -> { mainViewController.clearActivePlaylist(); mainViewController.setView(homeRoot); },
             () -> { mainViewController.clearActivePlaylist(); showCatalogView(); }
         );
+
+        // Inizializzazione della logica di riproduzione (business logic).
+        // L'evento di skip è ora collegato all'interfaccia grafica.
+        PlaybackController playbackController = new PlaybackController(model.getPlaybackContext());
+        mainViewController.setOnSkipClickListener(() -> playbackController.handleSkip());
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 
@@ -182,10 +255,24 @@ public class Bootstrapper {
     }
 
     private void showPlaylistView(String playlistName) {
+        this.activePlaylistName = playlistName;
         mainViewController.setActivePlaylist(playlistName);
         playlistViewController.setPlaylistName(playlistName);
         List<Track> playlistTracks = model.getTracksFromPlaylist(playlistName);
         playlistViewController.displayPlaylistTracks(playlistTracks);
+
+        playlistViewController.setPlayPlaylistListener(() -> {
+            List<Track> tracks = model.getTracksFromPlaylist(playlistName);
+            if (tracks != null && !tracks.isEmpty()) {
+                playlistViewController.setIsPlaybackSource(true);
+                catalogViewController.setIsPlaybackSource(false);
+                com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
+                pbCtx.loadPlaylist(tracks);
+                pbCtx.play();
+            } else {
+                mainViewController.showError("La playlist è vuota.", "Errore Riproduzione");
+            }
+        });
 
         playlistViewController.setAddTracksListener(() -> showCatalogForPlaylistSelection(playlistName));
 

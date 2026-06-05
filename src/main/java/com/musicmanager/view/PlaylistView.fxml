@@ -19,6 +19,8 @@
             <Label fx:id="playlistNameLabel" text="Nome Playlist" 
                    style="-fx-font-size: 18; -fx-font-weight: bold; -fx-text-fill: #333;" />
             <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnPlayPlaylist" text="▶ Riproduci playlist" 
+                    style="-fx-font-size: 12; -fx-font-weight: bold; -fx-padding: 8; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;" />
             <Button fx:id="btnAddTracksToPlaylist" text="➕ Aggiungi tracce" 
                     style="-fx-font-size: 12; -fx-padding: 8;" />
         </HBox>

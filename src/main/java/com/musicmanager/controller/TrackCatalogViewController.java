@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.view.observers.PlaybackObserver;
 
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -32,7 +33,7 @@ import javafx.util.converter.IntegerStringConverter;
  * @version 2.0.0 (JavaFX)
  * @since Sprint 1 — US-02
  */
-public class TrackCatalogViewController implements CatalogObserver {
+public class TrackCatalogViewController implements CatalogObserver, PlaybackObserver {
 
     private static final Logger logger = LoggerFactory.getLogger(TrackCatalogViewController.class);
 
@@ -59,6 +60,9 @@ public class TrackCatalogViewController implements CatalogObserver {
 
     private final ObservableList<Track> tracks = FXCollections.observableArrayList();
     private RemoveTrackListener removeTrackListener;
+    private PlayTrackListener playTrackListener;
+    private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
+    private boolean isPlaybackSource = false;
 
     @FXML
     public void initialize() {
@@ -87,13 +91,157 @@ public class TrackCatalogViewController implements CatalogObserver {
         // Configura adattamento automatico della tabella allo schermo
         trackTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
+        // Configura colonna play
+        configurePlayColumn();
+
         // Configura colonna delete
         configureDeleteColumn();
 
         trackTable.setItems(tracks);
         trackTable.setEditable(true);
 
+        // Aggiungi RowFactory per evidenziare la traccia in riproduzione in modo persistente
+        trackTable.setRowFactory(tv -> new javafx.scene.control.TableRow<Track>() {
+            @Override
+            protected void updateItem(Track track, boolean empty) {
+                super.updateItem(track, empty);
+                if (track == null || empty) {
+                    setStyle("");
+                } else {
+                    boolean isPlayingHere = isPlaybackSource && playbackContext != null && playbackContext.getCurrentTrack() != null 
+                            && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle()) 
+                            && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
+                    if (isPlayingHere) {
+                        setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
+                    } else {
+                        setStyle("");
+                    }
+                }
+            }
+        });
+
         logger.debug("TrackCatalogViewController inizializzato");
+    }
+
+    public void setPlaybackContext(com.musicmanager.model.playback.state.PlaybackContext context) {
+        this.playbackContext = context;
+    }
+
+    public void setIsPlaybackSource(boolean value) {
+        this.isPlaybackSource = value;
+        Platform.runLater(() -> trackTable.refresh());
+    }
+
+    @Override
+    public void update(Track track, int time) {
+        Platform.runLater(() -> trackTable.refresh());
+    }
+
+    /**
+     * Registra il listener per l'azione di riproduzione della traccia.
+     *
+     * @param listener il listener del controller
+     */
+    public void addPlayTrackListener(PlayTrackListener listener) {
+        this.playTrackListener = listener;
+    }
+
+    /**
+     * Configura la colonna di riproduzione con pulsanti nelle righe.
+     */
+    private void configurePlayColumn() {
+        TableColumn<Track, Void> playColumn = new TableColumn<>("Play");
+        playColumn.setPrefWidth(60);
+        playColumn.setResizable(false);
+        playColumn.setSortable(false);
+
+        playColumn.setCellFactory(col -> new TableCell<Track, Void>() {
+            private final Button playBtn = new Button("▶");
+
+            {
+                playBtn.setStyle(
+                    "-fx-font-size: 11; " +
+                    "-fx-font-weight: bold; " +
+                    "-fx-text-fill: white; " +
+                    "-fx-background-color: #3d5a99; " + // Blue
+                    "-fx-cursor: hand; " +
+                    "-fx-alignment: center; " +
+                    "-fx-min-width: 26; " +
+                    "-fx-max-width: 26; " +
+                    "-fx-min-height: 26; " +
+                    "-fx-max-height: 26; " +
+                    "-fx-padding: 0; " + 
+                    "-fx-background-radius: 999;" 
+                );
+
+                playBtn.setOnAction(event -> {
+                    Track track = getTableView().getItems().get(getIndex());
+                    if (playTrackListener != null && track != null) {
+                        playTrackListener.onPlayTrack(track);
+                    }
+                });
+            }
+
+            @Override
+            public void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    Track current = getTableView().getItems().get(getIndex());
+                    boolean isCurrentAndPlaying = false;
+                    if (playbackContext != null && current != null) {
+                        Track playingTrack = playbackContext.getCurrentTrack();
+                        boolean isPlayingState = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
+                        if (isPlaybackSource && playingTrack != null && playingTrack.getTitle().equals(current.getTitle()) && playingTrack.getAuthor().equals(current.getAuthor()) && isPlayingState) {
+                            isCurrentAndPlaying = true;
+                        }
+                    }
+
+                    if (isCurrentAndPlaying) {
+                        playBtn.setText("⏸");
+                        playBtn.setStyle(
+                            "-fx-font-size: 11; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-color: #e67e22; " + // Orange
+                            "-fx-cursor: hand; " +
+                            "-fx-alignment: center; " +
+                            "-fx-min-width: 26; " +
+                            "-fx-max-width: 26; " +
+                            "-fx-min-height: 26; " +
+                            "-fx-max-height: 26; " +
+                            "-fx-padding: 0; " + 
+                            "-fx-background-radius: 999;"
+                        );
+                        playBtn.setOnMouseEntered(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #d35400;"));
+                        playBtn.setOnMouseExited(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #e67e22;"));
+                    } else {
+                        playBtn.setText("▶");
+                        playBtn.setStyle(
+                            "-fx-font-size: 11; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-color: #3d5a99; " + // Blue
+                            "-fx-cursor: hand; " +
+                            "-fx-alignment: center; " +
+                            "-fx-min-width: 26; " +
+                            "-fx-max-width: 26; " +
+                            "-fx-min-height: 26; " +
+                            "-fx-max-height: 26; " +
+                            "-fx-padding: 0; " + 
+                            "-fx-background-radius: 999;"
+                        );
+                        playBtn.setOnMouseEntered(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #2c447a;"));
+                        playBtn.setOnMouseExited(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #3d5a99;"));
+                    }
+                    setGraphic(playBtn);
+                }
+            }
+        });
+
+        trackTable.getColumns().add(0, playColumn);
+        logger.debug("Colonna play configurata");
     }
 
     /**
@@ -239,5 +387,9 @@ public class TrackCatalogViewController implements CatalogObserver {
 
     public interface RemoveTrackListener {
         void onRemoveTrack(Track track);
+    }
+
+    public interface PlayTrackListener {
+        void onPlayTrack(Track track);
     }
 }

@@ -17,6 +17,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import com.musicmanager.view.observers.PlaybackObserver;
+import javafx.application.Platform;
 
 /**
  * Controller JavaFX per la visualizzazione di una singola Playlist.
@@ -28,7 +30,7 @@ import javafx.scene.layout.VBox;
  * @version 1.0.0
  * @since Sprint 2 — Gestione Playlist
  */
-public class PlaylistViewController {
+public class PlaylistViewController implements PlaybackObserver {
 
     private static final Logger logger = LoggerFactory.getLogger(PlaylistViewController.class);
 
@@ -39,10 +41,18 @@ public class PlaylistViewController {
     private Button btnAddTracksToPlaylist;
 
     @FXML
+    private Button btnPlayPlaylist;
+
+    @FXML
     private VBox centerContainer;
 
     private AddTracksListener addTracksListener;
     private RemoveTrackListener removeTrackListener;
+    private PlayTrackListener playTrackListener;
+    private Runnable playPlaylistListener;
+    private TableView<Track> playlistTable;
+    private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
+    private boolean isPlaybackSource = false;
 
     @FXML
     public void initialize() {
@@ -52,6 +62,50 @@ public class PlaylistViewController {
                 addTracksListener.onAddTracks();
             }
         });
+        if (btnPlayPlaylist != null) {
+            btnPlayPlaylist.setOnMouseEntered(e -> btnPlayPlaylist.setStyle(btnPlayPlaylist.getStyle() + "-fx-background-color: #2c447a;"));
+            btnPlayPlaylist.setOnMouseExited(e -> btnPlayPlaylist.setStyle(btnPlayPlaylist.getStyle() + "-fx-background-color: #3d5a99;"));
+            btnPlayPlaylist.setOnAction(event -> {
+                if (playPlaylistListener != null) {
+                    playPlaylistListener.run();
+                }
+            });
+        }
+    }
+
+    public void setPlaybackContext(com.musicmanager.model.playback.state.PlaybackContext context) {
+        this.playbackContext = context;
+    }
+
+    public void setPlayPlaylistListener(Runnable listener) {
+        this.playPlaylistListener = listener;
+    }
+
+    public void setIsPlaybackSource(boolean value) {
+        this.isPlaybackSource = value;
+        Platform.runLater(() -> {
+            if (playlistTable != null) {
+                playlistTable.refresh();
+            }
+        });
+    }
+
+    @Override
+    public void update(Track track, int time) {
+        Platform.runLater(() -> {
+            if (playlistTable != null) {
+                playlistTable.refresh();
+            }
+        });
+    }
+
+    /**
+     * Registra il listener per la riproduzione di una traccia.
+     *
+     * @param listener il listener
+     */
+    public void setPlayTrackListener(PlayTrackListener listener) {
+        this.playTrackListener = listener;
     }
 
     /**
@@ -114,7 +168,7 @@ public class PlaylistViewController {
      */
     private void displayPlaylistTableView(List<Track> tracks) {
         // Crediamo una nuova TableView con le colonne
-        TableView<Track> playlistTable = createPlaylistTable();
+        playlistTable = createPlaylistTable();
         playlistTable.setItems(FXCollections.observableArrayList(tracks));
         
         // Aggiungiamo la tabella al container
@@ -134,6 +188,114 @@ public class PlaylistViewController {
         TableView<Track> table = new TableView<>();
         table.setStyle("-fx-font-size: 11;");
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
+        table.setRowFactory(tv -> new javafx.scene.control.TableRow<Track>() {
+            @Override
+            protected void updateItem(Track track, boolean empty) {
+                super.updateItem(track, empty);
+                if (track == null || empty) {
+                    setStyle("");
+                } else {
+                    boolean isPlayingHere = isPlaybackSource && playbackContext != null && playbackContext.getCurrentTrack() != null 
+                            && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle()) 
+                            && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
+                    if (isPlayingHere) {
+                        setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
+                    } else {
+                        setStyle("");
+                    }
+                }
+            }
+        });
+
+        // Colonna Play
+        TableColumn<Track, Void> playCol = new TableColumn<>("Play");
+        playCol.setPrefWidth(60);
+        playCol.setResizable(false);
+        playCol.setSortable(false);
+        playCol.setCellFactory(col -> new TableCell<>() {
+            private final Button btn = new Button("▶");
+            {
+                btn.setStyle(
+                    "-fx-font-size: 11; " +
+                    "-fx-font-weight: bold; " +
+                    "-fx-text-fill: white; " +
+                    "-fx-background-color: #3d5a99; " + // Blue
+                    "-fx-cursor: hand; " +
+                    "-fx-alignment: center; " +
+                    "-fx-min-width: 24; " +
+                    "-fx-max-width: 24; " +
+                    "-fx-min-height: 24; " +
+                    "-fx-max-height: 24; " +
+                    "-fx-padding: 0; " +
+                    "-fx-background-radius: 999;"
+                );
+
+                btn.setOnAction(event -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size() && playTrackListener != null) {
+                        playTrackListener.onPlayTrack(getTableView().getItems().get(idx));
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    Track current = getTableView().getItems().get(getIndex());
+                    boolean isCurrentAndPlaying = false;
+                    if (playbackContext != null && current != null) {
+                        Track playingTrack = playbackContext.getCurrentTrack();
+                        boolean isPlayingState = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
+                        if (isPlaybackSource && playingTrack != null && playingTrack.getTitle().equals(current.getTitle()) && playingTrack.getAuthor().equals(current.getAuthor()) && isPlayingState) {
+                            isCurrentAndPlaying = true;
+                        }
+                    }
+
+                    if (isCurrentAndPlaying) {
+                        btn.setText("⏸");
+                        btn.setStyle(
+                            "-fx-font-size: 11; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-color: #e67e22; " + // Orange
+                            "-fx-cursor: hand; " +
+                            "-fx-alignment: center; " +
+                            "-fx-min-width: 24; " +
+                            "-fx-max-width: 24; " +
+                            "-fx-min-height: 24; " +
+                            "-fx-max-height: 24; " +
+                            "-fx-padding: 0; " +
+                            "-fx-background-radius: 999;"
+                        );
+                        btn.setOnMouseEntered(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #d35400;"));
+                        btn.setOnMouseExited(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #e67e22;"));
+                    } else {
+                        btn.setText("▶");
+                        btn.setStyle(
+                            "-fx-font-size: 11; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-color: #3d5a99; " + // Blue
+                            "-fx-cursor: hand; " +
+                            "-fx-alignment: center; " +
+                            "-fx-min-width: 24; " +
+                            "-fx-max-width: 24; " +
+                            "-fx-min-height: 24; " +
+                            "-fx-max-height: 24; " +
+                            "-fx-padding: 0; " +
+                            "-fx-background-radius: 999;"
+                        );
+                        btn.setOnMouseEntered(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #2c447a;"));
+                        btn.setOnMouseExited(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #3d5a99;"));
+                    }
+                    setGraphic(btn);
+                }
+            }
+        });
 
         // Colonna Titolo
         TableColumn<Track, String> titleCol = new TableColumn<>("Titolo");
@@ -202,7 +364,7 @@ public class PlaylistViewController {
             }
         });
 
-        table.getColumns().addAll(titleCol, authorCol, durationCol, genreCol, yearCol, removeCol);
+        table.getColumns().addAll(playCol, titleCol, authorCol, durationCol, genreCol, yearCol, removeCol);
         table.setEditable(false);
 
         return table;
@@ -250,5 +412,9 @@ public class PlaylistViewController {
      */
     public interface RemoveTrackListener {
         void onRemoveTrack(Track track);
+    }
+
+    public interface PlayTrackListener {
+        void onPlayTrack(Track track);
     }
 }
