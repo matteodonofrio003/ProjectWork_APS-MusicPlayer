@@ -52,6 +52,9 @@ public class MainViewController implements PlaybackObserver {
     private Button btnPlayPause;
 
     @FXML
+    private Button btnSkip;
+
+    @FXML
     private Label lblCurrentTime;
 
     @FXML
@@ -72,6 +75,7 @@ public class MainViewController implements PlaybackObserver {
 
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private Runnable onPlayPauseClick;
+    private Runnable onSkipClick;
 
     @FXML
     public void initialize() {
@@ -80,6 +84,13 @@ public class MainViewController implements PlaybackObserver {
             btnPlayPause.setOnAction(event -> {
                 if (onPlayPauseClick != null) {
                     onPlayPauseClick.run();
+                }
+            });
+        }
+        if (btnSkip != null) {
+            btnSkip.setOnAction(event -> {
+                if (onSkipClick != null) {
+                    onSkipClick.run();
                 }
             });
         }
@@ -93,6 +104,10 @@ public class MainViewController implements PlaybackObserver {
         this.onPlayPauseClick = listener;
     }
 
+    public void setOnSkipClickListener(Runnable listener) {
+        this.onSkipClick = listener;
+    }
+
     @Override
     public void update(Track track, int time) {
         Platform.runLater(() -> {
@@ -100,6 +115,7 @@ public class MainViewController implements PlaybackObserver {
                 lblCurrentTrackTitle.setText("Nessun brano in riproduzione");
                 lblCurrentTrackArtist.setText("-");
                 btnPlayPause.setText("▶");
+                if (btnSkip != null) btnSkip.setDisable(true);
                 lblCurrentTime.setText("00:00");
                 lblTotalDuration.setText("00:00");
                 sliderProgress.setValue(0);
@@ -117,6 +133,8 @@ public class MainViewController implements PlaybackObserver {
                     "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #e67e22; -fx-text-fill: white; -fx-cursor: hand;" : 
                     "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;"
                 );
+                
+                if (btnSkip != null) btnSkip.setDisable(false);
                 
                 lblCurrentTime.setText(formatDuration(time));
                 lblTotalDuration.setText(formatDuration(track.getDuration()));

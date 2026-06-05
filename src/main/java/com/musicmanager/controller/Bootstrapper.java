@@ -41,6 +41,8 @@ public class Bootstrapper {
     private Parent playlistRoot;
     private Parent homeRoot;
     private Parent addTrackRoot;
+    
+    private String activePlaylistName;
 
     public Bootstrapper() {
         this.catalog = new Catalog();
@@ -113,7 +115,7 @@ public class Bootstrapper {
                         pbCtx.play();
                     }
                 } else {
-                    pbCtx.loadTrack(track);
+                    pbCtx.loadContext(model.getAllTracks(), track);
                     pbCtx.play();
                 }
             }
@@ -133,7 +135,12 @@ public class Bootstrapper {
                         pbCtx.play();
                     }
                 } else {
-                    pbCtx.loadTrack(track);
+                    if (activePlaylistName != null) {
+                        List<Track> tracks = model.getTracksFromPlaylist(activePlaylistName);
+                        pbCtx.loadContext(tracks, track);
+                    } else {
+                        pbCtx.loadTrack(track);
+                    }
                     pbCtx.play();
                 }
             }
@@ -161,8 +168,9 @@ public class Bootstrapper {
         );
 
         // Inizializzazione della logica di riproduzione (business logic).
-        // L'evento di skip sarà collegato all'interfaccia grafica in futuro.
+        // L'evento di skip è ora collegato all'interfaccia grafica.
         PlaybackController playbackController = new PlaybackController(model.getPlaybackContext());
+        mainViewController.setOnSkipClickListener(() -> playbackController.handleSkip());
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 
@@ -247,6 +255,7 @@ public class Bootstrapper {
     }
 
     private void showPlaylistView(String playlistName) {
+        this.activePlaylistName = playlistName;
         mainViewController.setActivePlaylist(playlistName);
         playlistViewController.setPlaylistName(playlistName);
         List<Track> playlistTracks = model.getTracksFromPlaylist(playlistName);

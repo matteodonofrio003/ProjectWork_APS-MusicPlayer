@@ -60,6 +60,7 @@
             <!-- Controls buttons -->
             <HBox spacing="10.0" alignment="CENTER">
                 <Button fx:id="btnPlayPause" text="▶" style="-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;" />
+                <Button fx:id="btnSkip" text="⏭" style="-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;" />
             </HBox>
             
             <!-- Progress Bar and Time -->
