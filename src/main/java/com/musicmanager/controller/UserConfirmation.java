@@ -4,7 +4,7 @@ package com.musicmanager.controller;
  * Servizio di presentazione dei dialoghi di conferma per operazioni
  * distruttive (es. rimozione di una traccia).
  *
- * <p>Questa interfaccia disaccoppia il {@link CatalogController} dalla
+ * <p>Questa interfaccia disaccoppia il controller dalla
  * implementazione concreta del dialogo di conferma (es. {@code JOptionPane}),
  * fornendo un <em>seam</em> iniettabile. Ciò consente:</p>
  * <ul>
