@@ -6,6 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.shared.TimeFormatter;
+import com.musicmanager.view.util.HoverEffect;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -69,8 +71,7 @@ public class PlaylistViewController implements PlaybackObserver {
             }
         });
         if (btnPlayPlaylist != null) {
-            btnPlayPlaylist.setOnMouseEntered(e -> btnPlayPlaylist.setStyle(btnPlayPlaylist.getStyle() + "-fx-background-color: #2c447a;"));
-            btnPlayPlaylist.setOnMouseExited(e -> btnPlayPlaylist.setStyle(btnPlayPlaylist.getStyle() + "-fx-background-color: #3d5a99;"));
+            HoverEffect.apply(btnPlayPlaylist, "#3d5a99", "#2c447a");
             btnPlayPlaylist.setOnAction(event -> {
                 if (playPlaylistListener != null) {
                     playPlaylistListener.run();
@@ -78,8 +79,7 @@ public class PlaylistViewController implements PlaybackObserver {
             });
         }
         if (btnDeletePlaylist != null) {
-            btnDeletePlaylist.setOnMouseEntered(e -> btnDeletePlaylist.setStyle(btnDeletePlaylist.getStyle() + "-fx-background-color: #c0392b;"));
-            btnDeletePlaylist.setOnMouseExited(e -> btnDeletePlaylist.setStyle(btnDeletePlaylist.getStyle() + "-fx-background-color: #e74c3c;"));
+            HoverEffect.apply(btnDeletePlaylist, "#e74c3c", "#c0392b");
             btnDeletePlaylist.setOnAction(event -> {
                 if (deletePlaylistListener != null) {
                     deletePlaylistListener.run();
@@ -321,8 +321,7 @@ public class PlaylistViewController implements PlaybackObserver {
                             "-fx-padding: 0; " +
                             "-fx-background-radius: 999;"
                         );
-                        btn.setOnMouseEntered(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #d35400;"));
-                        btn.setOnMouseExited(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #e67e22;"));
+                        HoverEffect.apply(btn, "#e67e22", "#d35400");
                     } else {
                         btn.setText("▶");
                         btn.setStyle(
@@ -339,8 +338,7 @@ public class PlaylistViewController implements PlaybackObserver {
                             "-fx-padding: 0; " +
                             "-fx-background-radius: 999;"
                         );
-                        btn.setOnMouseEntered(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #2c447a;"));
-                        btn.setOnMouseExited(e -> btn.setStyle(btn.getStyle() + "-fx-background-color: #3d5a99;"));
+                        HoverEffect.apply(btn, "#3d5a99", "#2c447a");
                     }
                     setGraphic(btn);
                 }
@@ -361,7 +359,7 @@ public class PlaylistViewController implements PlaybackObserver {
         TableColumn<Track, String> durationCol = new TableColumn<>("Durata");
         durationCol.setCellValueFactory(cellData -> 
             javafx.beans.binding.Bindings.createStringBinding(
-                () -> formatDuration(cellData.getValue().getDuration())
+                () -> TimeFormatter.formatMinutesSeconds(cellData.getValue().getDuration())
             )
         );
         durationCol.setPrefWidth(100);
@@ -399,8 +397,7 @@ public class PlaylistViewController implements PlaybackObserver {
                     "-fx-padding: 0; " +
                     "-fx-background-radius: 999;"
                 );
-                loopBtn.setOnMouseEntered(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #1f6da3;"));
-                loopBtn.setOnMouseExited(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #2980b9;"));
+                HoverEffect.apply(loopBtn, "#2980b9", "#1f6da3");
                 loopBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && loopTrackListener != null) {
@@ -421,8 +418,7 @@ public class PlaylistViewController implements PlaybackObserver {
                     "-fx-padding: 0; " +
                     "-fx-background-radius: 999;"
                 );
-                removeBtn.setOnMouseEntered(e -> removeBtn.setStyle(removeBtn.getStyle() + "-fx-background-color: #c0392b;"));
-                removeBtn.setOnMouseExited(e -> removeBtn.setStyle(removeBtn.getStyle() + "-fx-background-color: #e74c3c;"));
+                HoverEffect.apply(removeBtn, "#e74c3c", "#c0392b");
                 removeBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && removeTrackListener != null) {
@@ -451,18 +447,6 @@ public class PlaylistViewController implements PlaybackObserver {
      */
     public void setAddTracksListener(AddTracksListener listener) {
         this.addTracksListener = listener;
-    }
-
-    /**
-     * Formatta la durata in secondi nel formato mm:ss.
-     *
-     * @param seconds la durata in secondi
-     * @return la stringa formattata
-     */
-    private String formatDuration(int seconds) {
-        int minutes = seconds / 60;
-        int secs = seconds % 60;
-        return String.format("%d:%02d", minutes, secs);
     }
 
     /**

@@ -7,7 +7,9 @@ import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.shared.TimeFormatter;
 import com.musicmanager.view.observers.PlaybackObserver;
+import com.musicmanager.view.util.HoverEffect;
 
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -79,7 +81,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
         durationColumn.setCellValueFactory(cellData -> 
             javafx.beans.binding.Bindings.createStringBinding(
-                () -> formatDuration(cellData.getValue().getDuration())
+                () -> TimeFormatter.formatMinutesSeconds(cellData.getValue().getDuration())
             )
         );
         durationColumn.setCellFactory(TextFieldTableCell.forTableColumn());
@@ -196,9 +198,12 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                 );
 
                 playBtn.setOnAction(event -> {
-                    Track track = getTableView().getItems().get(getIndex());
-                    if (playTrackListener != null && track != null) {
-                        playTrackListener.onPlayTrack(track);
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size() && playTrackListener != null) {
+                        Track track = getTableView().getItems().get(idx);
+                        if (track != null) {
+                            playTrackListener.onPlayTrack(track);
+                        }
                     }
                 });
             }
@@ -209,7 +214,12 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                 if (empty) {
                     setGraphic(null);
                 } else {
-                    Track current = getTableView().getItems().get(getIndex());
+                    int idx = getIndex();
+                    if (idx < 0 || idx >= getTableView().getItems().size()) {
+                        setGraphic(null);
+                        return;
+                    }
+                    Track current = getTableView().getItems().get(idx);
                     boolean isCurrentAndPlaying = false;
                     if (playbackContext != null && current != null) {
                         Track playingTrack = playbackContext.getCurrentTrack();
@@ -235,8 +245,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                             "-fx-padding: 0; " + 
                             "-fx-background-radius: 999;"
                         );
-                        playBtn.setOnMouseEntered(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #d35400;"));
-                        playBtn.setOnMouseExited(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #e67e22;"));
+                        HoverEffect.apply(playBtn, "#e67e22", "#d35400");
                     } else {
                         playBtn.setText("▶");
                         playBtn.setStyle(
@@ -253,8 +262,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                             "-fx-padding: 0; " + 
                             "-fx-background-radius: 999;"
                         );
-                        playBtn.setOnMouseEntered(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #2c447a;"));
-                        playBtn.setOnMouseExited(e -> playBtn.setStyle(playBtn.getStyle() + "-fx-background-color: #3d5a99;"));
+                        HoverEffect.apply(playBtn, "#3d5a99", "#2c447a");
                     }
                     setGraphic(playBtn);
                 }
@@ -329,12 +337,14 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                     "-fx-padding: 0; " +
                     "-fx-background-radius: 999;"
                 );
-                loopBtn.setOnMouseEntered(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #1f6da3;"));
-                loopBtn.setOnMouseExited(e -> loopBtn.setStyle(loopBtn.getStyle() + "-fx-background-color: #2980b9;"));
+                HoverEffect.apply(loopBtn, "#2980b9", "#1f6da3");
                 loopBtn.setOnAction(event -> {
-                    Track track = getTableView().getItems().get(getIndex());
-                    if (loopTrackListener != null && track != null) {
-                        loopTrackListener.onLoopTrack(track);
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size() && loopTrackListener != null) {
+                        Track track = getTableView().getItems().get(idx);
+                        if (track != null) {
+                            loopTrackListener.onLoopTrack(track);
+                        }
                     }
                 });
 
@@ -351,12 +361,14 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                     "-fx-padding: 0; " +
                     "-fx-background-radius: 999;"
                 );
-                deleteBtn.setOnMouseEntered(e -> deleteBtn.setStyle(deleteBtn.getStyle() + "-fx-background-color: #c0392b;"));
-                deleteBtn.setOnMouseExited(e -> deleteBtn.setStyle(deleteBtn.getStyle() + "-fx-background-color: #e74c3c;"));
+                HoverEffect.apply(deleteBtn, "#e74c3c", "#c0392b");
                 deleteBtn.setOnAction(event -> {
-                    Track track = getTableView().getItems().get(getIndex());
-                    if (removeTrackListener != null && track != null) {
-                        removeTrackListener.onRemoveTrack(track);
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size() && removeTrackListener != null) {
+                        Track track = getTableView().getItems().get(idx);
+                        if (track != null) {
+                            removeTrackListener.onRemoveTrack(track);
+                        }
                     }
                 });
             }
@@ -413,12 +425,6 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     @Override
     public void onCatalogUpdated(List<Track> trackList) {
         Platform.runLater(() -> displayTracks(trackList));
-    }
-
-    private String formatDuration(int seconds) {
-        int minutes = seconds / 60;
-        int secs = seconds % 60;
-        return String.format("%d:%02d", minutes, secs);
     }
 
     /**

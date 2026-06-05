@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.shared.TimeFormatter;
 import com.musicmanager.view.observers.PlaybackObserver;
 
 import javafx.application.Platform;
@@ -168,8 +169,8 @@ public class MainViewController implements PlaybackObserver {
                 
                 if (btnSkip != null) btnSkip.setDisable(false);
                 
-                lblCurrentTime.setText(formatDuration(time));
-                lblTotalDuration.setText(formatDuration(track.getDuration()));
+                lblCurrentTime.setText(TimeFormatter.formatMinutesSeconds(time));
+                lblTotalDuration.setText(TimeFormatter.formatMinutesSeconds(track.getDuration()));
                 
                 sliderProgress.setDisable(false);
                 if (track.getDuration() > 0) {
@@ -180,12 +181,6 @@ public class MainViewController implements PlaybackObserver {
                 }
             }
         });
-    }
-
-    private String formatDuration(int seconds) {
-        int minutes = seconds / 60;
-        int secs = seconds % 60;
-        return String.format("%d:%02d", minutes, secs);
     }
 
     public String getTitleInput() { return titleField != null ? titleField.getText() : ""; }

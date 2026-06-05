@@ -32,6 +32,9 @@ public class Bootstrapper {
 
     private static final Logger logger = LoggerFactory.getLogger(Bootstrapper.class);
 
+    /** Numero di tracce assegnate alla playlist demo "My Playlist" al boot. */
+    private static final int DEMO_PLAYLIST_TRACK_COUNT = 3;
+
     private final Catalog catalog;
     private final CatalogModelAdapter model;
     private final PlaylistManager playlistManager;
@@ -403,8 +406,8 @@ public class Bootstrapper {
         
         List<Track> allTracks = model.getAllTracks();
 
-        if(allTracks.size() >= 3) {
-            model.addTracksToPlaylist("My Playlist", allTracks.subList(0, 3));
+        if (allTracks.size() >= DEMO_PLAYLIST_TRACK_COUNT) {
+            model.addTracksToPlaylist("My Playlist", allTracks.subList(0, DEMO_PLAYLIST_TRACK_COUNT));
         }
         for (Track track : allTracks) {
             if (track.getGenre().equalsIgnoreCase("Rock")) {

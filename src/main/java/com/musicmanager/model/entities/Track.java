@@ -11,6 +11,11 @@ package com.musicmanager.model.entities;
  * <p>È il contratto unico delle tracce condiviso tra Model, Controller e
  * View: ogni traccia concreta lo soddisfa tramite la catena
  * {@code TrackBase → Track}.</p>
+ *
+ * <p><b>Nota sull'uguaglianza:</b> le implementazioni di {@code equals()} in
+ * {@link TrackBase} confrontano due tracce per titolo + autore (case-insensitive).
+ * Questa semantica è funzionale al rilevamento dei duplicati in playlist e
+ * catalogo: non rappresenta una vera identità univoca della traccia.</p>
  */
 public interface Track {
     String getTitle();

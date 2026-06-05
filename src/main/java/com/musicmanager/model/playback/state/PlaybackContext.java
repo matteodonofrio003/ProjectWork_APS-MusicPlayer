@@ -279,6 +279,7 @@ public class PlaybackContext {
      */
     public void loadContext(List<Track> contextTracks, Track startTrack) {
         Objects.requireNonNull(contextTracks, "Il contesto non può essere null");
+        Objects.requireNonNull(startTrack, "La traccia di partenza non può essere null");
         if (contextTracks.isEmpty()) {
             throw new IllegalArgumentException("Il contesto non può essere vuoto.");
         }
@@ -286,7 +287,7 @@ public class PlaybackContext {
         this.tracks.clear();
         this.tracks.addAll(contextTracks);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
-        
+
         Track found = null;
         while (this.currentIterator.hasNext()) {
             Track t = this.currentIterator.next();
@@ -295,15 +296,17 @@ public class PlaybackContext {
                 break;
             }
         }
-        
-        if (found != null) {
-            this.currentTrack = found;
-        } else {
-            this.currentIterator = new SequentialPlaylistIterator(this.tracks);
-            this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
+
+        if (found == null) {
+            throw new IllegalArgumentException(
+                "La traccia di partenza \"" + startTrack.getTitle() + " - " + startTrack.getAuthor()
+                + "\" non è presente nel contesto fornito."
+            );
         }
+
+        this.currentTrack = found;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
-        
+
         this.currentSecond = 0;
         this.currentState = new PausedState();
         logger.info("Contesto caricato con {} tracce, partenza da: \"{}\"", contextTracks.size(), startTrack.getTitle());
