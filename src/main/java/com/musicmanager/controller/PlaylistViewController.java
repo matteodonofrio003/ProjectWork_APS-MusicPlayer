@@ -75,14 +75,32 @@ public class PlaylistViewController implements PlaybackObserver {
         }
     }
 
+    /**
+     * Imposta il contesto di riproduzione per permettere alla tabella di
+     * conoscere la traccia attualmente in esecuzione (per evidenziarla).
+     *
+     * @param context il contesto di riproduzione
+     */
     public void setPlaybackContext(com.musicmanager.model.playback.state.PlaybackContext context) {
         this.playbackContext = context;
     }
 
+    /**
+     * Registra il listener per la riproduzione dell'intera playlist.
+     *
+     * @param listener il listener da eseguire al click del tasto Play Playlist
+     */
     public void setPlayPlaylistListener(Runnable listener) {
         this.playPlaylistListener = listener;
     }
 
+    /**
+     * Indica se la tabella corrente è la sorgente della traccia in esecuzione.
+     * Serve a mostrare l'evidenziazione e il pulsante di pausa unicamente
+     * sulla sorgente attiva (Catalogo o Playlist).
+     *
+     * @param value true se è la sorgente attiva, false altrimenti
+     */
     public void setIsPlaybackSource(boolean value) {
         this.isPlaybackSource = value;
         Platform.runLater(() -> {
@@ -92,6 +110,12 @@ public class PlaylistViewController implements PlaybackObserver {
         });
     }
 
+    /**
+     * Aggiorna la vista reagendo ai cambiamenti di stato della riproduzione.
+     *
+     * @param track la traccia corrente
+     * @param time  il tempo di riproduzione corrente
+     */
     @Override
     public void update(Track track, int time) {
         Platform.runLater(() -> {
@@ -440,6 +464,9 @@ public class PlaylistViewController implements PlaybackObserver {
         void onRemoveTrack(Track track);
     }
 
+    /**
+     * Interfaccia per il listener di riproduzione di una traccia.
+     */
     public interface PlayTrackListener {
         void onPlayTrack(Track track);
     }

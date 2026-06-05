@@ -23,6 +23,11 @@ import javafx.scene.layout.HBox;
 
 import javafx.scene.control.Label;
 
+/**
+ * Controller principale dell'applicazione Music Playlist Manager.
+ * Gestisce la sidebar, la top bar e la bottom bar (player), e funge da
+ * contenitore per le view centrali (Catalogo, Playlist).
+ */
 public class MainViewController implements PlaybackObserver {
 
     private static final Logger logger = LoggerFactory.getLogger(MainViewController.class);
@@ -100,18 +105,41 @@ public class MainViewController implements PlaybackObserver {
         }
     }
 
+    /**
+     * Imposta il contesto di riproduzione per permettere al player in basso
+     * di interrogare lo stato della traccia corrente.
+     *
+     * @param context il contesto di riproduzione
+     */
     public void setPlaybackContext(com.musicmanager.model.playback.state.PlaybackContext context) {
         this.playbackContext = context;
     }
 
+    /**
+     * Registra il listener per il pulsante Play/Pausa nella bottom bar.
+     *
+     * @param listener il listener
+     */
     public void setOnPlayPauseClickListener(Runnable listener) {
         this.onPlayPauseClick = listener;
     }
 
+    /**
+     * Registra il listener per il pulsante Skip nella bottom bar.
+     *
+     * @param listener il listener
+     */
     public void setOnSkipClickListener(Runnable listener) {
         this.onSkipClick = listener;
     }
 
+    /**
+     * Aggiorna la bottom bar in reazione ai cambiamenti di traccia e tempo
+     * spinti dal Model (Observer pattern).
+     *
+     * @param track la traccia corrente
+     * @param time  il tempo di riproduzione corrente
+     */
     @Override
     public void update(Track track, int time) {
         Platform.runLater(() -> {
