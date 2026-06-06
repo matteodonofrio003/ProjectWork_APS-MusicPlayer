@@ -84,7 +84,7 @@ public class PlaybackContext {
     }
 
     //notifica gli observer ad ogni avanzamento del secondo durante la riproduzione.
-    void notifyObservers() {
+    public void notifyObservers() {
         Track track = getCurrentTrack();
         int second = currentSecond;
         for (PlaybackObserver observer : observers) {

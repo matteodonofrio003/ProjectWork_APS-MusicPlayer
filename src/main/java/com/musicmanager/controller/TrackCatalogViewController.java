@@ -21,17 +21,20 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
+import javafx.util.converter.DefaultStringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import javafx.scene.layout.HBox;
 
 /**
  * Controller JavaFX per la visualizzazione tabellare del catalogo delle tracce.
  *
- * <p>Implementa il pattern <b>Passive View</b>: questa classe non mantiene
+ * <p>
+ * Implementa il pattern <b>Passive View</b>: questa classe non mantiene
  * alcuno stato interno relativo ai dati di dominio, non contiene logica di
  * business e non ha alcun riferimento diretto al Model. L'unica
  * responsabilità è la renderizzazione dei dati ricevuti tramite il metodo
- * {@link #displayTracks(List)} e notifiche dall'observer pattern.</p>
+ * {@link #displayTracks(List)} e notifiche dall'observer pattern.
+ * </p>
  *
  * @version 2.0.0 (JavaFX)
  * @since Sprint 1 — US-02
@@ -65,6 +68,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     private RemoveTrackListener removeTrackListener;
     private PlayTrackListener playTrackListener;
     private LoopTrackListener loopTrackListener;
+    private EditTrackListener editTrackListener;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private boolean isPlaybackSource = false;
 
@@ -72,25 +76,69 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     public void initialize() {
         // Configura le colonne
         titleColumn.setCellValueFactory(new PropertyValueFactory<>("title"));
-        titleColumn.setCellFactory(TextFieldTableCell.forTableColumn());
-        titleColumn.setOnEditCommit(event -> logger.debug("Modifica titolo: {}", event.getNewValue()));
+        titleColumn.setCellFactory(createEditableCellFactory(new DefaultStringConverter()));
+        titleColumn.setOnEditCommit(event -> {
+            Track track = event.getRowValue();
+            if (editTrackListener != null) {
+                editTrackListener.onEditTrack(track, event.getNewValue(), track.getAuthor(), track.getDuration(),
+                        track.getGenre(), track.getYear());
+            }
+        });
 
         artistColumn.setCellValueFactory(new PropertyValueFactory<>("author"));
-        artistColumn.setCellFactory(TextFieldTableCell.forTableColumn());
-        artistColumn.setOnEditCommit(event -> logger.debug("Modifica autore: {}", event.getNewValue()));
+        artistColumn.setCellFactory(createEditableCellFactory(new DefaultStringConverter()));
+        artistColumn.setOnEditCommit(event -> {
+            Track track = event.getRowValue();
+            if (editTrackListener != null) {
+                editTrackListener.onEditTrack(track, track.getTitle(), event.getNewValue(), track.getDuration(),
+                        track.getGenre(), track.getYear());
+            }
+        });
 
-        durationColumn.setCellValueFactory(cellData -> 
-            javafx.beans.binding.Bindings.createStringBinding(
-                () -> TimeFormatter.formatMinutesSeconds(cellData.getValue().getDuration())
-            )
-        );
-        durationColumn.setCellFactory(TextFieldTableCell.forTableColumn());
+        durationColumn.setCellValueFactory(cellData -> javafx.beans.binding.Bindings.createStringBinding(
+                () -> TimeFormatter.formatMinutesSeconds(cellData.getValue().getDuration())));
+        durationColumn.setCellFactory(createEditableCellFactory(new DefaultStringConverter()));
+        durationColumn.setOnEditCommit(event -> {
+            Track track = event.getRowValue();
+            int newDuration = track.getDuration();
+            try {
+                String newVal = event.getNewValue();
+                if (newVal.contains(":")) {
+                    String[] parts = newVal.split(":");
+                    newDuration = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+                } else {
+                    newDuration = Integer.parseInt(newVal);
+                }
+            } catch (Exception e) {
+                logger.warn("Durata non valida: {}", event.getNewValue());
+                trackTable.refresh();
+                return;
+            }
+            if (editTrackListener != null) {
+                editTrackListener.onEditTrack(track, track.getTitle(), track.getAuthor(), newDuration, track.getGenre(),
+                        track.getYear());
+            }
+        });
 
         genreColumn.setCellValueFactory(new PropertyValueFactory<>("genre"));
-        genreColumn.setCellFactory(TextFieldTableCell.forTableColumn());
+        genreColumn.setCellFactory(createEditableCellFactory(new DefaultStringConverter()));
+        genreColumn.setOnEditCommit(event -> {
+            Track track = event.getRowValue();
+            if (editTrackListener != null) {
+                editTrackListener.onEditTrack(track, track.getTitle(), track.getAuthor(), track.getDuration(),
+                        event.getNewValue(), track.getYear());
+            }
+        });
 
         yearColumn.setCellValueFactory(new PropertyValueFactory<>("year"));
-        yearColumn.setCellFactory(TextFieldTableCell.forTableColumn(new IntegerStringConverter()));
+        yearColumn.setCellFactory(createEditableCellFactory(new IntegerStringConverter()));
+        yearColumn.setOnEditCommit(event -> {
+            Track track = event.getRowValue();
+            if (editTrackListener != null) {
+                editTrackListener.onEditTrack(track, track.getTitle(), track.getAuthor(), track.getDuration(),
+                        track.getGenre(), event.getNewValue());
+            }
+        });
 
         // Configura adattamento automatico della tabella allo schermo
         trackTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
@@ -104,7 +152,8 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
         trackTable.setItems(tracks);
         trackTable.setEditable(true);
 
-        // Aggiungi RowFactory per evidenziare la traccia in riproduzione in modo persistente
+        // Aggiungi RowFactory per evidenziare la traccia in riproduzione in modo
+        // persistente
         trackTable.setRowFactory(tv -> new javafx.scene.control.TableRow<Track>() {
             @Override
             protected void updateItem(Track track, boolean empty) {
@@ -112,8 +161,9 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                 if (track == null || empty) {
                     setStyle("");
                 } else {
-                    boolean isPlayingHere = isPlaybackSource && playbackContext != null && playbackContext.getCurrentTrack() != null 
-                            && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle()) 
+                    boolean isPlayingHere = isPlaybackSource && playbackContext != null
+                            && playbackContext.getCurrentTrack() != null
+                            && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
                             && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
                     if (isPlayingHere) {
                         setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
@@ -157,7 +207,11 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
      */
     @Override
     public void update(Track track, int time) {
-        Platform.runLater(() -> trackTable.refresh());
+        Platform.runLater(() -> {
+            if (trackTable.getEditingCell() == null) {
+                trackTable.refresh();
+            }
+        });
     }
 
     /**
@@ -183,19 +237,18 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
             {
                 playBtn.setStyle(
-                    "-fx-font-size: 11; " +
-                    "-fx-font-weight: bold; " +
-                    "-fx-text-fill: white; " +
-                    "-fx-background-color: #3d5a99; " + // Blue
-                    "-fx-cursor: hand; " +
-                    "-fx-alignment: center; " +
-                    "-fx-min-width: 26; " +
-                    "-fx-max-width: 26; " +
-                    "-fx-min-height: 26; " +
-                    "-fx-max-height: 26; " +
-                    "-fx-padding: 0; " + 
-                    "-fx-background-radius: 999;" 
-                );
+                        "-fx-font-size: 11; " +
+                                "-fx-font-weight: bold; " +
+                                "-fx-text-fill: white; " +
+                                "-fx-background-color: #3d5a99; " + // Blue
+                                "-fx-cursor: hand; " +
+                                "-fx-alignment: center; " +
+                                "-fx-min-width: 26; " +
+                                "-fx-max-width: 26; " +
+                                "-fx-min-height: 26; " +
+                                "-fx-max-height: 26; " +
+                                "-fx-padding: 0; " +
+                                "-fx-background-radius: 999;");
 
                 playBtn.setOnAction(event -> {
                     int idx = getIndex();
@@ -223,8 +276,11 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                     boolean isCurrentAndPlaying = false;
                     if (playbackContext != null && current != null) {
                         Track playingTrack = playbackContext.getCurrentTrack();
-                        boolean isPlayingState = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
-                        if (isPlaybackSource && playingTrack != null && playingTrack.getTitle().equals(current.getTitle()) && playingTrack.getAuthor().equals(current.getAuthor()) && isPlayingState) {
+                        boolean isPlayingState = playbackContext
+                                .getState() instanceof com.musicmanager.model.playback.state.PlayingState;
+                        if (isPlaybackSource && playingTrack != null
+                                && playingTrack.getTitle().equals(current.getTitle())
+                                && playingTrack.getAuthor().equals(current.getAuthor()) && isPlayingState) {
                             isCurrentAndPlaying = true;
                         }
                     }
@@ -232,36 +288,34 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                     if (isCurrentAndPlaying) {
                         playBtn.setText("⏸");
                         playBtn.setStyle(
-                            "-fx-font-size: 11; " +
-                            "-fx-font-weight: bold; " +
-                            "-fx-text-fill: white; " +
-                            "-fx-background-color: #e67e22; " + // Orange
-                            "-fx-cursor: hand; " +
-                            "-fx-alignment: center; " +
-                            "-fx-min-width: 26; " +
-                            "-fx-max-width: 26; " +
-                            "-fx-min-height: 26; " +
-                            "-fx-max-height: 26; " +
-                            "-fx-padding: 0; " + 
-                            "-fx-background-radius: 999;"
-                        );
+                                "-fx-font-size: 11; " +
+                                        "-fx-font-weight: bold; " +
+                                        "-fx-text-fill: white; " +
+                                        "-fx-background-color: #e67e22; " + // Orange
+                                        "-fx-cursor: hand; " +
+                                        "-fx-alignment: center; " +
+                                        "-fx-min-width: 26; " +
+                                        "-fx-max-width: 26; " +
+                                        "-fx-min-height: 26; " +
+                                        "-fx-max-height: 26; " +
+                                        "-fx-padding: 0; " +
+                                        "-fx-background-radius: 999;");
                         HoverEffect.apply(playBtn, "#e67e22", "#d35400");
                     } else {
                         playBtn.setText("▶");
                         playBtn.setStyle(
-                            "-fx-font-size: 11; " +
-                            "-fx-font-weight: bold; " +
-                            "-fx-text-fill: white; " +
-                            "-fx-background-color: #3d5a99; " + // Blue
-                            "-fx-cursor: hand; " +
-                            "-fx-alignment: center; " +
-                            "-fx-min-width: 26; " +
-                            "-fx-max-width: 26; " +
-                            "-fx-min-height: 26; " +
-                            "-fx-max-height: 26; " +
-                            "-fx-padding: 0; " + 
-                            "-fx-background-radius: 999;"
-                        );
+                                "-fx-font-size: 11; " +
+                                        "-fx-font-weight: bold; " +
+                                        "-fx-text-fill: white; " +
+                                        "-fx-background-color: #3d5a99; " + // Blue
+                                        "-fx-cursor: hand; " +
+                                        "-fx-alignment: center; " +
+                                        "-fx-min-width: 26; " +
+                                        "-fx-max-width: 26; " +
+                                        "-fx-min-height: 26; " +
+                                        "-fx-max-height: 26; " +
+                                        "-fx-padding: 0; " +
+                                        "-fx-background-radius: 999;");
                         HoverEffect.apply(playBtn, "#3d5a99", "#2c447a");
                     }
                     setGraphic(playBtn);
@@ -327,16 +381,15 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
                 // Stile bottone Loop traccia
                 loopBtn.setStyle(
-                    "-fx-font-size: 11; " +
-                    "-fx-text-fill: white; " +
-                    "-fx-background-color: #2980b9; " +
-                    "-fx-cursor: hand; " +
-                    "-fx-alignment: center; " +
-                    "-fx-min-width: 26; -fx-max-width: 26; " +
-                    "-fx-min-height: 26; -fx-max-height: 26; " +
-                    "-fx-padding: 0; " +
-                    "-fx-background-radius: 999;"
-                );
+                        "-fx-font-size: 11; " +
+                                "-fx-text-fill: white; " +
+                                "-fx-background-color: #2980b9; " +
+                                "-fx-cursor: hand; " +
+                                "-fx-alignment: center; " +
+                                "-fx-min-width: 26; -fx-max-width: 26; " +
+                                "-fx-min-height: 26; -fx-max-height: 26; " +
+                                "-fx-padding: 0; " +
+                                "-fx-background-radius: 999;");
                 HoverEffect.apply(loopBtn, "#2980b9", "#1f6da3");
                 loopBtn.setOnAction(event -> {
                     int idx = getIndex();
@@ -350,17 +403,16 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
                 // Stile bottone Delete (invariato)
                 deleteBtn.setStyle(
-                    "-fx-font-size: 13; " +
-                    "-fx-font-weight: bold; " +
-                    "-fx-text-fill: white; " +
-                    "-fx-background-color: #e74c3c; " +
-                    "-fx-cursor: hand; " +
-                    "-fx-alignment: center; " +
-                    "-fx-min-width: 26; -fx-max-width: 26; " +
-                    "-fx-min-height: 26; -fx-max-height: 26; " +
-                    "-fx-padding: 0; " +
-                    "-fx-background-radius: 999;"
-                );
+                        "-fx-font-size: 13; " +
+                                "-fx-font-weight: bold; " +
+                                "-fx-text-fill: white; " +
+                                "-fx-background-color: #e74c3c; " +
+                                "-fx-cursor: hand; " +
+                                "-fx-alignment: center; " +
+                                "-fx-min-width: 26; -fx-max-width: 26; " +
+                                "-fx-min-height: 26; -fx-max-height: 26; " +
+                                "-fx-padding: 0; " +
+                                "-fx-background-radius: 999;");
                 HoverEffect.apply(deleteBtn, "#e74c3c", "#c0392b");
                 deleteBtn.setOnAction(event -> {
                     int idx = getIndex();
@@ -398,7 +450,8 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     }
 
     /**
-     * Abilita la selezione multipla nel TableView (per il workflow di aggiunta a playlist).
+     * Abilita la selezione multipla nel TableView (per il workflow di aggiunta a
+     * playlist).
      */
     public void enableMultiSelectMode() {
         trackTable.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
@@ -449,11 +502,52 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     }
 
     /**
+     * Interfaccia per il listener di modifica traccia.
+     */
+    public interface EditTrackListener {
+        void onEditTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre,
+                int newYear);
+    }
+
+    /**
+     * Crea un cell factory per l'editing che impedisce la modifica se la traccia è in riproduzione.
+     *
+     * @param converter il convertitore da Stringa a Tipo
+     * @return il cell factory
+     */
+    private <T> javafx.util.Callback<TableColumn<Track, T>, TableCell<Track, T>> createEditableCellFactory(javafx.util.StringConverter<T> converter) {
+        return col -> new TextFieldTableCell<>(converter) {
+            @Override
+            public void startEdit() {
+                Track track = getTableRow().getItem();
+                if (track != null && playbackContext != null) {
+                    Track playing = playbackContext.getCurrentTrack();
+                    boolean isPlaying = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
+                    if (playing != null && playing.getTitle().equals(track.getTitle()) && playing.getAuthor().equals(track.getAuthor()) && isPlaying) {
+                        logger.debug("Modifica bloccata: la traccia {} è in riproduzione", track.getTitle());
+                        return; // Non avviare la modifica
+                    }
+                }
+                super.startEdit();
+            }
+        };
+    }
+
+    /**
      * Registra il listener per il bottone "Loop traccia" nella colonna Azioni.
      *
      * @param listener il listener del controller
      */
     public void addLoopTrackListener(LoopTrackListener listener) {
         this.loopTrackListener = listener;
+    }
+
+    /**
+     * Registra il listener per la modifica della traccia nella tabella.
+     *
+     * @param listener il listener del controller
+     */
+    public void setEditTrackListener(EditTrackListener listener) {
+        this.editTrackListener = listener;
     }
 }

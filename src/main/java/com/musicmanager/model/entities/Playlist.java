@@ -25,6 +25,18 @@ public class Playlist implements TrackCollection {
         tracks.add(proxyTrack);
     }
 
+    /**
+     * Aggiunge una traccia esistente alla playlist.
+     * Condivide la stessa istanza, in modo che modifiche ai metadati si riflettano ovunque.
+     *
+     * @param track la traccia da aggiungere
+     */
+    public void addTrack(Track track) {
+        if (track != null && !tracks.contains(track)) {
+            tracks.add(track);
+        }
+    }
+
     @Override
     public boolean removeTrack(Track track) {
         return tracks.remove(track);

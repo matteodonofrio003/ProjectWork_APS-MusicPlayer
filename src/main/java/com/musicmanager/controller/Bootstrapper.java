@@ -166,6 +166,16 @@ public class Bootstrapper {
             }
         });
 
+        // Handler modifica traccia
+        catalogViewController.setEditTrackListener((oldTrack, title, author, duration, genre, year) -> {
+            try {
+                model.updateTrack(oldTrack, title, author, duration, genre, year);
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Modifica Traccia");
+                catalogViewController.getTrackTable().refresh(); // Ripristina il valore precedente visivamente
+            }
+        });
+
         seedDemoData();
 
         // Collega i pulsanti della Sidebar
@@ -188,6 +198,16 @@ public class Bootstrapper {
         if (modeContainer != null) {
             modeContainer.getChildren().add(playbackControlsView);
         }
+
+        // Handler per modifica traccia dalla playlist
+        playlistViewController.setEditTrackListener((oldTrack, title, author, duration, genre, year) -> {
+            try {
+                model.updateTrack(oldTrack, title, author, duration, genre, year);
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Modifica Traccia");
+                playlistViewController.refreshTable();
+            }
+        });
 
         // Collega lo skip all'interfaccia grafica.
         mainViewController.setOnSkipClickListener(() -> playbackController.handleSkip());

@@ -74,6 +74,11 @@ public class CatalogModelAdapter implements ICatalogModel {
         if (catalog.removeTrack(track)) {
             logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
             
+            // Rimuovi la traccia da tutte le playlist
+            for (Playlist playlist : playlistManager.getAllPlaylists()) {
+                playlist.removeTrack(track);
+            }
+            
             // Se la traccia rimossa è quella in riproduzione, resetta il playback
             Track activeTrack = playbackContext.getCurrentTrack();
             if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
@@ -88,6 +93,12 @@ public class CatalogModelAdapter implements ICatalogModel {
     public void updateTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre, int newYear) {
         catalog.updateTrack(oldTrack, newTitle, newAuthor, newDuration, newGenre, newYear);
         logger.debug("Traccia aggiornata: \"{}\" — {}", newTitle, newAuthor);
+        
+        Track currentTrack = playbackContext.getCurrentTrack();
+        if (currentTrack != null && currentTrack == oldTrack) {
+            playbackContext.notifyObservers();
+        }
+
         notifyObservers();
     }
 
@@ -159,7 +170,7 @@ public class CatalogModelAdapter implements ICatalogModel {
                 continue;
             }
 
-            playlist.addTrack(track.getTitle(), track.getAuthor(), track.getDuration(), track.getGenre(), track.getYear());
+            playlist.addTrack(track);
         }
         return ignored;
     }
