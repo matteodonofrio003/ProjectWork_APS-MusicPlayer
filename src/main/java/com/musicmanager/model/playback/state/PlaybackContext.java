@@ -17,7 +17,34 @@ import com.musicmanager.model.playback.strategy.PlaybackStrategy;
 import com.musicmanager.view.observers.PlaybackObserver;
 
 /**
- * Contesto del pattern State per la gestione della riproduzione.
+ * <em>Context</em> del pattern <em>State</em> (GoF) per il controllo della
+ * riproduzione e, al contempo, <em>Subject</em> del pattern <em>Observer</em>
+ * per gli aggiornamenti real-time della traccia corrente e della posizione
+ * temporale.
+ *
+ * <p><strong>Ruolo State:</strong> delega le operazioni di {@link #play()} e
+ * {@link #pause()} allo {@link PlaybackState} corrente ({@link PlayingState} o
+ * {@link PausedState}), che incapsula il comportamento ammesso nella propria
+ * condizione operativa e richiede al Context la transizione allo stato
+ * successivo. Il Context resta così privo di flag di stato booleani e di
+ * costrutti condizionali sullo stato di riproduzione (principio Open/Closed).</p>
+ *
+ * <p><strong>Ruolo Observer:</strong> mantiene la lista thread-safe degli
+ * {@link PlaybackObserver} registrati e li notifica a ogni avanzamento, così che
+ * la View possa aggiornarsi in tempo reale senza interrogare il Model né
+ * conservare flag locali (single source of truth nel Model).</p>
+ *
+ * <p><strong>Avanzamento non bloccante:</strong> la progressione temporale è
+ * gestita da un thread <em>daemon</em> dedicato (vedi {@link #startPlayback()}),
+ * così da non bloccare il thread grafico. Al termine di una traccia
+ * l'avanzamento alla successiva è delegato al {@link PlaylistIterator} corrente
+ * che &mdash; quando una modalità è attiva &mdash; è uno
+ * {@link StrategyPlaylistIterator} pilotato dalla {@link PlaybackStrategy}
+ * selezionata (bridge Iterator/Strategy).</p>
+ *
+ * @see PlaybackState
+ * @see PlaybackObserver
+ * @see StrategyPlaylistIterator
  */
 public class PlaybackContext {
 
@@ -68,7 +95,14 @@ public class PlaybackContext {
         this.playing = false;
     }
 
-    //Registra un observer che verrà notificato ad ogni avanzamento della riproduzione.
+    /**
+     * Registra un {@link PlaybackObserver} che verrà notificato a ogni
+     * avanzamento della riproduzione. La registrazione è idempotente: lo stesso
+     * observer non viene aggiunto due volte.
+     *
+     * @param observer l'observer da registrare; non {@code null}
+     * @throws NullPointerException se {@code observer} è {@code null}
+     */
     public void addObserver(PlaybackObserver observer) {
         Objects.requireNonNull(observer, "L'observer non può essere null");
         if (observers.addIfAbsent(observer)) {
@@ -76,6 +110,13 @@ public class PlaybackContext {
         }
     }
 
+    /**
+     * De-registra un {@link PlaybackObserver} precedentemente aggiunto.
+     * Operazione priva di effetti se l'observer non è registrato.
+     *
+     * @param observer l'observer da rimuovere; non {@code null}
+     * @throws NullPointerException se {@code observer} è {@code null}
+     */
     public void removeObserver(PlaybackObserver observer) {
         Objects.requireNonNull(observer, "L'observer non può essere null");
         if (observers.remove(observer)) {
@@ -83,7 +124,11 @@ public class PlaybackContext {
         }
     }
 
-    //notifica gli observer ad ogni avanzamento del secondo durante la riproduzione.
+    /**
+     * Notifica tutti gli {@link PlaybackObserver} registrati dello stato corrente
+     * della riproduzione (traccia corrente e secondo corrente), propagando
+     * l'aggiornamento real-time alla View.
+     */
     public void notifyObservers() {
         Track track = getCurrentTrack();
         int second = currentSecond;
@@ -340,8 +385,15 @@ public class PlaybackContext {
     }
 
     /**
-     * Imposta un iteratore personalizzato per la riproduzione.
-     * @param iterator l'iteratore da utilizzare
+     * Imposta un {@link PlaylistIterator} personalizzato per l'avanzamento della
+     * riproduzione.
+     *
+     * <p>Ferma qualsiasi riproduzione in corso, posiziona il Context sul primo
+     * brano fornito dall'iteratore (se presente), reimposta il secondo corrente
+     * a 0 e riporta lo stato a {@link PausedState}.</p>
+     *
+     * @param iterator l'iteratore da utilizzare; può essere {@code null} per
+     *                 lasciare il Context senza traccia corrente
      */
     public void setIterator(PlaylistIterator iterator) {
         stopPlayback();
@@ -418,7 +470,16 @@ public class PlaybackContext {
     }
 
     /**
-     * Passa alla traccia successiva nella playlist.
+     * Avanza alla traccia successiva (operazione di <em>Skip</em>, US-12)
+     * delegando la scelta del brano al {@link PlaylistIterator} corrente e
+     * preservando lo stato di riproduzione: se una traccia era in esecuzione, la
+     * successiva riparte automaticamente; altrimenti il Context resta in pausa
+     * sulla nuova traccia.
+     *
+     * <p>Quando l'iteratore non espone altri brani (fine coda), la riproduzione
+     * si arresta, la traccia corrente viene azzerata e il Context torna nello
+     * stato {@link PausedState}. In ogni caso gli Observer vengono notificati del
+     * nuovo stato.</p>
      */
     public void skipTrack() {
         boolean wasPlaying = (currentState instanceof PlayingState);

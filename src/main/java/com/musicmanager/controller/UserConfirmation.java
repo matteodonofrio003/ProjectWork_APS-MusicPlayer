@@ -35,7 +35,6 @@ package com.musicmanager.controller;
  *
  * @version 1.0.0
  * @since Sprint 1 — US-04
- * @see CatalogController
  */
 @FunctionalInterface
 public interface UserConfirmation {

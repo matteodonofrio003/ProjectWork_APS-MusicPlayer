@@ -12,7 +12,8 @@ package com.musicmanager.model.playback;
  * dal Model per orchestrare le transizioni di modalità.</p>
  *
  * <p>Ogni valore corrisponde, sul piano del pattern Strategy, a una specifica
- * {@link PlaybackStrategy} concreta; la mappatura modalità → strategia è
+ * {@link com.musicmanager.model.playback.strategy.PlaybackStrategy} concreta; la
+ * mappatura modalità → strategia è
  * responsabilità del Controller (composition root delle strategie), così che il
  * Context {@link PlaybackEngine} resti privo di costrutti condizionali sulla
  * modalità (principio Open/Closed).</p>
