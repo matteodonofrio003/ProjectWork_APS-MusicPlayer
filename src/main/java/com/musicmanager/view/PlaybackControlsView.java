@@ -44,11 +44,11 @@ public class PlaybackControlsView extends HBox implements PlaybackView {
     /** Etichetta del pulsante Loop in modalità ripetizione della singola traccia. */
     private static final String LOOP_TRACK_LABEL = "🔂 Loop traccia";
 
-    /** Stile del pulsante Loop quando una modalità di loop è attiva (evidenziato). */
-    private static final String LOOP_ACTIVE_STYLE = "-fx-background-color: #3498db; -fx-text-fill: white;";
+    /** Stile dei pulsanti quando la modalità è attiva (evidenziato). */
+    private static final String ACTIVE_MODE_STYLE = "-fx-background-color: #3498db; -fx-text-fill: white;";
 
-    /** Stile del pulsante Loop quando il loop è disattivato (aspetto di default). */
-    private static final String LOOP_INACTIVE_STYLE = "";
+    /** Stile dei pulsanti quando la modalità è inattiva (aspetto di default). */
+    private static final String INACTIVE_MODE_STYLE = "";
 
     private final Button sequentialModeButton;
     private final Button shuffleModeButton;
@@ -56,13 +56,16 @@ public class PlaybackControlsView extends HBox implements PlaybackView {
 
     /**
      * Costruisce la barra dei controlli di riproduzione con i pulsanti per le
-     * modalità Sequenziale, Shuffle e Loop.
+     * modalità Sequenziale, Shuffle e Loop. Il pulsante Sequenziale è
+     * inizialmente evidenziato perché SEQUENTIAL è la modalità di default.
      */
     public PlaybackControlsView() {
         super(CONTROLS_SPACING);
         this.sequentialModeButton = new Button(SEQUENTIAL_MODE_LABEL);
         this.shuffleModeButton = new Button(SHUFFLE_MODE_LABEL);
         this.loopModeButton = new Button(LOOP_OFF_LABEL);
+        // Di default, la modalità sequenziale è attiva
+        sequentialModeButton.setStyle(ACTIVE_MODE_STYLE);
         getChildren().addAll(sequentialModeButton, shuffleModeButton, loopModeButton);
     }
 
@@ -90,15 +93,47 @@ public class PlaybackControlsView extends HBox implements PlaybackView {
     /**
      * {@inheritDoc}
      *
-     * <p>Callback dell'Observer: aggiorna passivamente l'aspetto del pulsante
-     * Loop per riflettere la modalità ricevuta dal Model. Non viene memorizzato
-     * alcuno stato locale; l'aggiornamento è instradato sul thread JavaFX via
-     * {@link Platform#runLater(Runnable)} per essere sicuro anche se la notifica
-     * provenisse da un thread non grafico.</p>
+     * <p>Callback dell'Observer: aggiorna passivamente l'aspetto di tutti i
+     * pulsanti (Sequenziale, Shuffle, Loop) per riflettere la modalità ricevuta
+     * dal Model. Non viene memorizzato alcuno stato locale; l'aggiornamento è
+     * instradato sul thread JavaFX via {@link Platform#runLater(Runnable)} per
+     * essere sicuro anche se la notifica provenisse da un thread non grafico.</p>
      */
     @Override
     public void onPlaybackModeChanged(PlaybackMode mode) {
-        Platform.runLater(() -> renderLoopButton(mode));
+        Platform.runLater(() -> {
+            renderSequentialButton(mode);
+            renderShuffleButton(mode);
+            renderLoopButton(mode);
+        });
+    }
+
+    /**
+     * Aggiorna l'aspetto del pulsante Sequenziale in base alla modalità attiva.
+     * Il pulsante è evidenziato quando la modalità è SEQUENTIAL.
+     *
+     * @param mode modalità di riproduzione attiva spinta dal Model
+     */
+    private void renderSequentialButton(PlaybackMode mode) {
+        if (mode == PlaybackMode.SEQUENTIAL) {
+            sequentialModeButton.setStyle(ACTIVE_MODE_STYLE);
+        } else {
+            sequentialModeButton.setStyle(INACTIVE_MODE_STYLE);
+        }
+    }
+
+    /**
+     * Aggiorna l'aspetto del pulsante Shuffle in base alla modalità attiva.
+     * Il pulsante è evidenziato quando la modalità è SHUFFLE.
+     *
+     * @param mode modalità di riproduzione attiva spinta dal Model
+     */
+    private void renderShuffleButton(PlaybackMode mode) {
+        if (mode == PlaybackMode.SHUFFLE) {
+            shuffleModeButton.setStyle(ACTIVE_MODE_STYLE);
+        } else {
+            shuffleModeButton.setStyle(INACTIVE_MODE_STYLE);
+        }
     }
 
     /**
@@ -114,15 +149,15 @@ public class PlaybackControlsView extends HBox implements PlaybackView {
         switch (mode) {
             case LOOP_ENTIRE_QUEUE -> {
                 loopModeButton.setText(LOOP_QUEUE_LABEL);
-                loopModeButton.setStyle(LOOP_ACTIVE_STYLE);
+                loopModeButton.setStyle(ACTIVE_MODE_STYLE);
             }
             case LOOP_SINGLE_TRACK -> {
                 loopModeButton.setText(LOOP_TRACK_LABEL);
-                loopModeButton.setStyle(LOOP_ACTIVE_STYLE);
+                loopModeButton.setStyle(ACTIVE_MODE_STYLE);
             }
             case SEQUENTIAL, SHUFFLE -> {
                 loopModeButton.setText(LOOP_OFF_LABEL);
-                loopModeButton.setStyle(LOOP_INACTIVE_STYLE);
+                loopModeButton.setStyle(INACTIVE_MODE_STYLE);
             }
         }
     }
