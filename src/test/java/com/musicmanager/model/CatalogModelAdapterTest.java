@@ -242,6 +242,48 @@ public class CatalogModelAdapterTest {
         }
 
         @Test
+        @DisplayName("US-04 AC2 — dovrebbe rimuovere la traccia da tutte le playlist che la contengono")
+        public void removeTrack_cascadesToAllPlaylists() {
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            Track track = adapter.getAllTracks().get(0);
+
+            adapter.createPlaylist("Rock");
+            adapter.createPlaylist("Favorites");
+            adapter.createPlaylist("Empty");
+            adapter.addTracksToPlaylist("Rock", List.of(track));
+            adapter.addTracksToPlaylist("Favorites", List.of(track));
+
+            adapter.removeTrack(track);
+
+            assertTrue(adapter.getAllTracks().isEmpty(), "catalogo svuotato");
+            assertTrue(adapter.getTracksFromPlaylist("Rock").isEmpty(),
+                    "la traccia deve essere rimossa anche dalla playlist Rock");
+            assertTrue(adapter.getTracksFromPlaylist("Favorites").isEmpty(),
+                    "la traccia deve essere rimossa anche dalla playlist Favorites");
+            assertTrue(adapter.getTracksFromPlaylist("Empty").isEmpty(),
+                    "la playlist Empty resta vuota");
+        }
+
+        @Test
+        @DisplayName("US-04 AC2 — non dovrebbe toccare le altre tracce nelle playlist")
+        public void removeTrack_cascadeShouldNotAffectOtherTracks() {
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            adapter.addTrack("Imagine", "John Lennon", 183, "Rock", 1971);
+            Track toRemove = adapter.getAllTracks().get(0);
+            Track toKeep = adapter.getAllTracks().get(1);
+
+            adapter.createPlaylist("Rock");
+            adapter.addTracksToPlaylist("Rock", List.of(toRemove, toKeep));
+
+            adapter.removeTrack(toRemove);
+
+            List<Track> playlistTracks = adapter.getTracksFromPlaylist("Rock");
+            assertEquals(1, playlistTracks.size(),
+                    "la playlist deve conservare le tracce non rimosse");
+            assertEquals("Imagine", playlistTracks.get(0).getTitle());
+        }
+
+        @Test
         @DisplayName("la notifica dovrebbe essere sicura rispetto alla modifica concorrente degli observer (thread-safe)")
         public void removeTrack_notificationIsSafeAgainstConcurrentObserverModification() {
             adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);

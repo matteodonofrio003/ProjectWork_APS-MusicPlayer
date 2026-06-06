@@ -73,13 +73,26 @@ public class CatalogModelAdapter implements ICatalogModel {
     public void removeTrack(Track track) {
         if (catalog.removeTrack(track)) {
             logger.debug("Traccia rimossa dal catalogo: \"{}\"", track.getTitle());
-            
+
+            // US-04 AC2 — Rimozione a cascata: rimuovi la traccia da tutte le
+            // playlist che la contengono. L'uguaglianza è basata su
+            // titolo+autore (vedi TrackBase.equals()).
+            int playlistsAffected = 0;
+            for (Playlist playlist : playlistManager.getAllPlaylists()) {
+                if (playlist.removeTrack(track)) {
+                    playlistsAffected++;
+                }
+            }
+            if (playlistsAffected > 0) {
+                logger.info("Rimozione a cascata: \"{}\" rimossa da {} playlist", track.getTitle(), playlistsAffected);
+            }
+
             // Se la traccia rimossa è quella in riproduzione, resetta il playback
             Track activeTrack = playbackContext.getCurrentTrack();
             if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
                 playbackContext.reset();
             }
-            
+
             notifyObservers();
         }
     }
