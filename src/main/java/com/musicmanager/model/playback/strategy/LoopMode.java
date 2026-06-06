@@ -1,4 +1,4 @@
-package com.musicmanager.model.playback;
+package com.musicmanager.model.playback.strategy;
 
 /**
  * Modalità di ripetizione supportate dalla strategia di riproduzione in loop

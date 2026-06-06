@@ -1,4 +1,6 @@
-package com.musicmanager.model.playback;
+package com.musicmanager.model.playback.strategy;
+
+import com.musicmanager.model.playback.PlaybackEngine;
 
 import java.util.ArrayList;
 import java.util.List;

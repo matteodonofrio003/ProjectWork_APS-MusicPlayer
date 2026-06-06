@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.strategy.PlaybackStrategy;
 
 /**
  * Test suite per il ruolo di <em>Subject</em> del pattern Observer svolto da

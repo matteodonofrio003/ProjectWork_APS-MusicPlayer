@@ -1,6 +1,4 @@
-package com.musicmanager.model.playback;
-
-import com.musicmanager.model.entities.Track;
+package com.musicmanager.model.playback.strategy;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,6 +6,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+
+import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackEngine;
 
 /**
  * Strategia concreta di riproduzione <strong>casuale</strong> (Shuffle): riproduce

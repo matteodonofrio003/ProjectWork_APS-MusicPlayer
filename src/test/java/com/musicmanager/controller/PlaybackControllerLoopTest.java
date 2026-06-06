@@ -12,12 +12,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import com.musicmanager.model.playback.LoopMode;
-import com.musicmanager.model.playback.LoopStrategy;
+import com.musicmanager.model.playback.strategy.LoopMode;
+import com.musicmanager.model.playback.strategy.LoopStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.PlaybackMode;
-import com.musicmanager.model.playback.SequentialStrategy;
-import com.musicmanager.model.playback.ShuffleStrategy;
+import com.musicmanager.model.playback.strategy.SequentialStrategy;
+import com.musicmanager.model.playback.strategy.ShuffleStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
 import com.musicmanager.view.PlaybackView;
 

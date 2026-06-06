@@ -1,4 +1,4 @@
-package com.musicmanager.model.playback;
+package com.musicmanager.model.playback.iterator;
 
 import java.util.Collections;
 import java.util.List;
@@ -8,6 +8,8 @@ import java.util.Optional;
 
 import com.musicmanager.model.entities.PlaylistIterator;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackEngine;
+import com.musicmanager.model.playback.strategy.PlaybackStrategy;
 
 /**
  * Adattatore (pattern Adapter) che presenta una {@link PlaybackStrategy} come un
@@ -23,7 +25,7 @@ import com.musicmanager.model.entities.Track;
  * <h2>Semantica del lookahead</h2>
  * <p>{@link PlaylistIterator} richiede sia {@link #hasNext()} sia {@link #next()}.
  * Poiché alcune strategie sono <strong>stateful</strong> (es.
- * {@link ShuffleStrategy}, che fa avanzare un cursore interno a ogni chiamata di
+ * {@link com.musicmanager.model.playback.strategy.ShuffleStrategy}, che fa avanzare un cursore interno a ogni chiamata di
  * {@link PlaybackStrategy#nextTrack(List, int)}), questo adattatore interroga la
  * strategia <strong>una sola volta per ciascun brano prodotto</strong>: il
  * risultato viene calcolato in anticipo ({@code lookahead}) alla prima richiesta

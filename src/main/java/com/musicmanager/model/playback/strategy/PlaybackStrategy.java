@@ -1,9 +1,9 @@
-package com.musicmanager.model.playback;
-
-import com.musicmanager.model.entities.Track;
+package com.musicmanager.model.playback.strategy;
 
 import java.util.List;
 import java.util.Optional;
+
+import com.musicmanager.model.entities.Track;
 
 /**
  * Strategy del pattern <em>Strategy</em> (GoF) per la selezione della traccia
@@ -11,7 +11,7 @@ import java.util.Optional;
  *
  * <p>Questa interfaccia definisce il contratto che disaccoppia la
  * <strong>modalità</strong> di riproduzione (Sequenziale, Shuffle, Loop) dal
- * motore {@link PlaybackEngine}, che riveste il ruolo di <em>Context</em>. Ogni
+ * motore {@link com.musicmanager.model.playback.PlaybackEngine}, che riveste il ruolo di <em>Context</em>. Ogni
  * modalità viene incapsulata in una classe concreta che implementa questa
  * interfaccia: in questo modo è possibile aggiungere nuove modalità senza
  * modificare il motore (principio Open/Closed) ed eliminare dal Context
@@ -26,7 +26,7 @@ import java.util.Optional;
  * al <strong>Model</strong> e non devono contenere alcun riferimento a classi
  * di View o Controller.</p>
  *
- * @see PlaybackEngine
+ * @see com.musicmanager.model.playback.PlaybackEngine
  */
 public interface PlaybackStrategy {
 
@@ -43,7 +43,7 @@ public interface PlaybackStrategy {
      *                     del Context.
      * @param currentIndex indice (0-based) della traccia attualmente in
      *                     riproduzione all'interno di {@code queue}, oppure
-     *                     {@link PlaybackEngine#NO_TRACK_INDEX} se la
+     *                     {@link com.musicmanager.model.playback.PlaybackEngine#NO_TRACK_INDEX} se la
      *                     riproduzione non è ancora iniziata.
      * @return un {@link Optional} contenente la traccia successiva da
      *         riprodurre, oppure {@link Optional#empty()} se non esiste una

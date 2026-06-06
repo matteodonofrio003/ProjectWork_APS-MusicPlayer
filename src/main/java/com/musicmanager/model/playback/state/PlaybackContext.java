@@ -12,8 +12,8 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.PlaylistIterator;
 import com.musicmanager.model.entities.SequentialPlaylistIterator;
 import com.musicmanager.model.entities.Track;
-import com.musicmanager.model.playback.PlaybackStrategy;
-import com.musicmanager.model.playback.StrategyPlaylistIterator;
+import com.musicmanager.model.playback.iterator.StrategyPlaylistIterator;
+import com.musicmanager.model.playback.strategy.PlaybackStrategy;
 import com.musicmanager.view.observers.PlaybackObserver;
 
 /**

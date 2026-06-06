@@ -1,10 +1,11 @@
-package com.musicmanager.model.playback;
-
-import com.musicmanager.model.entities.Track;
+package com.musicmanager.model.playback.strategy;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.PlaybackEngine;
 
 /**
  * Strategia concreta di riproduzione <strong>sequenziale</strong>: scorre la

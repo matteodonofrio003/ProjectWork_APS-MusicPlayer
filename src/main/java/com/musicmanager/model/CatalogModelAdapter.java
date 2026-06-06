@@ -13,7 +13,7 @@ import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.playback.PlaybackEngine;
-import com.musicmanager.model.playback.SequentialStrategy;
+import com.musicmanager.model.playback.strategy.SequentialStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
 
 /**

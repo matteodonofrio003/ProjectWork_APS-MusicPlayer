@@ -5,13 +5,13 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.musicmanager.model.playback.LoopMode;
-import com.musicmanager.model.playback.LoopStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.PlaybackMode;
-import com.musicmanager.model.playback.PlaybackStrategy;
-import com.musicmanager.model.playback.SequentialStrategy;
-import com.musicmanager.model.playback.ShuffleStrategy;
+import com.musicmanager.model.playback.strategy.LoopMode;
+import com.musicmanager.model.playback.strategy.LoopStrategy;
+import com.musicmanager.model.playback.strategy.PlaybackStrategy;
+import com.musicmanager.model.playback.strategy.SequentialStrategy;
+import com.musicmanager.model.playback.strategy.ShuffleStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
 import com.musicmanager.view.PlaybackView;
 

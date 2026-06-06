@@ -1,7 +1,7 @@
 package com.musicmanager.controller;
 
 import com.musicmanager.model.playback.PlaybackEngine;
-import com.musicmanager.model.playback.SequentialStrategy;
+import com.musicmanager.model.playback.strategy.SequentialStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
 import org.junit.jupiter.api.Test;
 

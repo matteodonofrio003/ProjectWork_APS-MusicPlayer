@@ -1,6 +1,7 @@
 package com.musicmanager.model.playback;
 
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.playback.strategy.PlaybackStrategy;
 
 import java.util.ArrayList;
 import java.util.Collections;
