@@ -9,10 +9,11 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.command.AddPlaylistCommand;
 import com.musicmanager.command.AddTrackCommand;
 import com.musicmanager.command.Command;
 import com.musicmanager.command.CommandManager;
-import com.musicmanager.command.DeletePlaylistCommand;
+import com.musicmanager.command.RemovePlaylistCommand;
 import com.musicmanager.command.RemoveTrackCommand;
 import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
@@ -293,14 +294,26 @@ public class Bootstrapper {
         
     }
 
+    /**
+     * Inizializza la sidebar delle playlist: popola la lista e registra (una
+     * sola volta) il listener di selezione. Da invocare in fase di avvio.
+     */
     private void updatePlaylistsDisplay() {
+        refreshPlaylistsList();
+        mainViewController.setPlaylistSelectionListener(this::showPlaylistView);
+    }
+
+    /**
+     * Aggiorna soltanto l'elenco delle playlist nella sidebar, senza
+     * ri-registrare il listener di selezione. Riflette in tempo reale le
+     * creazioni ed eliminazioni di playlist, comprese quelle dovute a Undo/Redo.
+     */
+    private void refreshPlaylistsList() {
         List<String> playlistNames = playlistManager.getAllPlaylists()
             .stream()
             .map(p -> p.getName())
             .collect(Collectors.toList());
         mainViewController.updatePlaylists(playlistNames);
-        
-        mainViewController.setPlaylistSelectionListener(this::showPlaylistView);
     }
 
     private void handleCreatePlaylist() {
@@ -312,8 +325,8 @@ public class Bootstrapper {
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(playlistName -> {
             try {
-                model.createPlaylist(playlistName);
-                updatePlaylistsDisplay();
+                executeTracked(new AddPlaylistCommand(model, playlistName));
+                refreshPlaylistsList();
                 mainViewController.showMessage("Playlist '" + playlistName + "' creata con successo!", "Successo");
             } catch (IllegalArgumentException ex) {
                 mainViewController.showError(ex.getMessage(), "Errore Creazione Playlist");
@@ -365,8 +378,10 @@ public class Bootstrapper {
 
     /**
      * Handler dell'evento di eliminazione playlist: mostra il dialogo di
-     * conferma e, in caso positivo, esegue il {@link DeletePlaylistCommand}.
-     * Dopo l'eliminazione, aggiorna la sidebar e torna alla Home.
+     * conferma e, in caso positivo, esegue un {@link RemovePlaylistCommand}
+     * registrandolo nel {@link CommandManager}, così che l'eliminazione sia
+     * annullabile (US-17). Dopo l'eliminazione, aggiorna la sidebar e torna
+     * alla Home.
      *
      * @param playlistName il nome della playlist da eliminare
      */
@@ -379,10 +394,9 @@ public class Bootstrapper {
             return;
         }
         try {
-            Command command = new DeletePlaylistCommand(model, playlistName);
-            command.execute();
+            executeTracked(new RemovePlaylistCommand(model, playlistName));
             mainViewController.clearActivePlaylist();
-            updatePlaylistsDisplay();
+            refreshPlaylistsList();
             mainViewController.setView(homeRoot);
             mainViewController.showMessage(
                 "Playlist \"" + playlistName + "\" eliminata.",
@@ -511,10 +525,13 @@ public class Bootstrapper {
 
     /**
      * Riallinea la GUI dopo un Undo/Redo. La tabella del catalogo si aggiorna da
-     * sé tramite l'Observer del Model; qui viene rigenerata la vista della
-     * playlist attiva (se mostrata e ancora esistente) e lo stato dei pulsanti.
+     * sé tramite l'Observer del Model; qui vengono riallineate la sidebar delle
+     * playlist (per creazioni/eliminazioni annullate o ripristinate), la vista
+     * della playlist attiva (se mostrata e ancora esistente) e lo stato dei
+     * pulsanti.
      */
     private void refreshAfterCommand() {
+        refreshPlaylistsList();
         if (activePlaylistName != null && model.getPlaylistByName(activePlaylistName) != null) {
             playlistViewController.displayPlaylistTracks(model.getTracksFromPlaylist(activePlaylistName));
         }
