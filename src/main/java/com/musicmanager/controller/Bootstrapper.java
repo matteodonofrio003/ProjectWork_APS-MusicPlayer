@@ -1,6 +1,7 @@
 package com.musicmanager.controller;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -8,8 +9,11 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.command.AddTrackCommand;
 import com.musicmanager.command.Command;
+import com.musicmanager.command.CommandManager;
 import com.musicmanager.command.DeletePlaylistCommand;
+import com.musicmanager.command.RemoveTrackCommand;
 import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
@@ -24,6 +28,9 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -38,6 +45,9 @@ public class Bootstrapper {
     private final Catalog catalog;
     private final CatalogModelAdapter model;
     private final PlaylistManager playlistManager;
+
+    /** History centrale dei comandi per il supporto Undo/Redo (US-16). */
+    private final CommandManager commandManager = new CommandManager();
     
     private MainViewController mainViewController;
     private TrackCatalogViewController catalogViewController;
@@ -161,7 +171,7 @@ public class Bootstrapper {
                     "Conferma Rimozione"
                 );
                 if (confirmed) {
-                    model.removeTrack(track);
+                    executeTracked(new RemoveTrackCommand(model, track, null));
                 }
             }
         });
@@ -218,12 +228,25 @@ public class Bootstrapper {
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
 
+        // Collega i pulsanti Undo/Redo della sidebar al CommandManager (US-16)
+        mainViewController.setUndoRedoListeners(this::onUndo, this::onRedo);
+        updateUndoRedoButtons();
+
         updatePlaylistsDisplay();
 
         // Mostra la Home all'avvio
         mainViewController.setView(homeRoot);
 
         Scene scene = new Scene(mainRoot, 900, 700);
+
+        // Scorciatoie da tastiera Undo/Redo (US-16): Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
+        scene.getAccelerators().put(
+                new KeyCodeCombination(KeyCode.Z, KeyCombination.CONTROL_DOWN), this::onUndo);
+        scene.getAccelerators().put(
+                new KeyCodeCombination(KeyCode.Y, KeyCombination.CONTROL_DOWN), this::onRedo);
+        scene.getAccelerators().put(
+                new KeyCodeCombination(KeyCode.Z, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::onRedo);
+
         primaryStage.setTitle("Music Playlist Manager");
         primaryStage.setScene(scene);
         primaryStage.show();
@@ -327,7 +350,7 @@ public class Bootstrapper {
             );
             if (confirmed) {
                 try {
-                    model.removeTrackFromPlaylist(playlistName, track);
+                    executeTracked(new RemoveTrackCommand(model, track, playlistName));
                     showPlaylistView(playlistName);
                 } catch (IllegalArgumentException ex) {
                     mainViewController.showError(ex.getMessage(), "Errore Rimozione");
@@ -391,9 +414,22 @@ public class Bootstrapper {
             if (selectedTracks.isEmpty()) {
                 mainViewController.showError("Seleziona almeno una traccia da aggiungere", "Avviso");
             } else {
-                List<Track> ignored = model.addTracksToPlaylist(playlistName, selectedTracks);
+                // Partiziona in tracce da aggiungere e duplicati già presenti,
+                // così ogni inserimento valido diventa un comando annullabile (US-16).
+                List<Track> current = model.getTracksFromPlaylist(playlistName);
+                List<Track> ignored = new ArrayList<>();
+                for (Track track : selectedTracks) {
+                    if (track == null) {
+                        continue;
+                    }
+                    if (current.contains(track)) {
+                        ignored.add(track);
+                    } else {
+                        executeTracked(new AddTrackCommand(model, track, playlistName));
+                    }
+                }
                 showPlaylistView(playlistName);
-                
+
                 if (!ignored.isEmpty()) {
                     StringBuilder duplicateList = new StringBuilder();
                     for (Track track : ignored) {
@@ -438,6 +474,61 @@ public class Bootstrapper {
         model.createPlaylist("Empty playlist");
     }
 
+    /**
+     * Esegue un comando tramite il {@link CommandManager} (registrandolo nella
+     * cronologia di Undo) e aggiorna lo stato dei pulsanti Undo/Redo.
+     *
+     * <p>Eventuali eccezioni di validazione sollevate da {@code execute()} si
+     * propagano al chiamante, che le gestisce mostrando il relativo errore; in
+     * tal caso il comando non viene registrato.</p>
+     *
+     * @param command il comando da eseguire
+     */
+    private void executeTracked(Command command) {
+        commandManager.executeCommand(command);
+        updateUndoRedoButtons();
+    }
+
+    /**
+     * Handler del pulsante/scorciatoia "Annulla": delega al CommandManager e,
+     * se un comando è stato annullato, aggiorna le viste interessate.
+     */
+    private void onUndo() {
+        if (commandManager.undo()) {
+            refreshAfterCommand();
+        }
+    }
+
+    /**
+     * Handler del pulsante/scorciatoia "Ripristina": delega al CommandManager e,
+     * se un comando è stato ripristinato, aggiorna le viste interessate.
+     */
+    private void onRedo() {
+        if (commandManager.redo()) {
+            refreshAfterCommand();
+        }
+    }
+
+    /**
+     * Riallinea la GUI dopo un Undo/Redo. La tabella del catalogo si aggiorna da
+     * sé tramite l'Observer del Model; qui viene rigenerata la vista della
+     * playlist attiva (se mostrata e ancora esistente) e lo stato dei pulsanti.
+     */
+    private void refreshAfterCommand() {
+        if (activePlaylistName != null && model.getPlaylistByName(activePlaylistName) != null) {
+            playlistViewController.displayPlaylistTracks(model.getTracksFromPlaylist(activePlaylistName));
+        }
+        updateUndoRedoButtons();
+    }
+
+    /**
+     * Aggiorna lo stato abilitato/disabilitato dei pulsanti Undo/Redo in base
+     * alle cronologie del {@link CommandManager}.
+     */
+    private void updateUndoRedoButtons() {
+        mainViewController.updateUndoRedoState(commandManager.canUndo(), commandManager.canRedo());
+    }
+
     private boolean showConfirmDialog(String message, String title) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle(title);
@@ -463,7 +554,8 @@ public class Bootstrapper {
                 int duration = Integer.parseInt(durationStr.trim());
                 int year = Integer.parseInt(yearStr.trim());
 
-                model.addTrack(title, author, duration, genre, year);
+                Track newTrack = model.createTrack(title, author, duration, genre, year);
+                executeTracked(new AddTrackCommand(model, newTrack, null));
                 mainViewController.showMessage("Traccia inserita con successo nel catalogo!", "Successo");
                 mainViewController.clearFields();
                 showCatalogView();

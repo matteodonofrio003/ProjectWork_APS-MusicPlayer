@@ -46,6 +46,12 @@ public class MainViewController implements PlaybackObserver {
     private Button btnCreatePlaylist;
 
     @FXML
+    private Button btnUndo;
+
+    @FXML
+    private Button btnRedo;
+
+    @FXML
     private BorderPane catalogContainer;
 
     // Player bottom bar bindings
@@ -245,6 +251,34 @@ public class MainViewController implements PlaybackObserver {
      */
     public HBox getPlaybackModeContainer() {
         return playbackModeContainer;
+    }
+
+    /**
+     * Registra gli handler dei pulsanti Undo/Redo della sidebar, che il
+     * Bootstrapper collega al {@code CommandManager} (US-16).
+     *
+     * @param onUndo azione da eseguire al click su "Annulla"
+     * @param onRedo azione da eseguire al click su "Ripristina"
+     */
+    public void setUndoRedoListeners(Runnable onUndo, Runnable onRedo) {
+        if (btnUndo != null) {
+            btnUndo.setOnAction(event -> { if (onUndo != null) onUndo.run(); });
+        }
+        if (btnRedo != null) {
+            btnRedo.setOnAction(event -> { if (onRedo != null) onRedo.run(); });
+        }
+    }
+
+    /**
+     * Abilita o disabilita i pulsanti Undo/Redo in base alla disponibilità di
+     * comandi nelle rispettive cronologie del {@code CommandManager}.
+     *
+     * @param canUndo {@code true} se esiste un comando annullabile
+     * @param canRedo {@code true} se esiste un comando ripristinabile
+     */
+    public void updateUndoRedoState(boolean canUndo, boolean canRedo) {
+        if (btnUndo != null) btnUndo.setDisable(!canUndo);
+        if (btnRedo != null) btnRedo.setDisable(!canRedo);
     }
 
     public void setCreatePlaylistListener(Runnable onCreatePlaylist) {

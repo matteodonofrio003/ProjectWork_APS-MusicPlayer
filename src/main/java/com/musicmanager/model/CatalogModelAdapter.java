@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
+import com.musicmanager.model.entities.ProxyTrack;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.strategy.SequentialStrategy;
@@ -66,6 +67,40 @@ public class CatalogModelAdapter implements ICatalogModel {
     public void addTrack(String title, String author, int duration, String genre, int year) {
         catalog.addTrack(title, author, duration, genre, year);
         logger.debug("Traccia aggiunta al catalogo: \"{}\" — {}", title, author);
+        notifyObservers();
+    }
+
+    /**
+     * Crea una traccia validata <b>senza</b> inserirla nel catalogo.
+     *
+     * <p>Permette al Controller di ottenere un'istanza di {@link Track} (la cui
+     * validazione rigorosa degli attributi avviene già in costruzione) da
+     * incapsulare in un {@code AddTrackCommand}, senza dipendere dalle classi
+     * concrete delle entità. L'inserimento effettivo avviene poi tramite
+     * {@link #addTrackToCatalog(Track)} all'esecuzione del comando (US-16).</p>
+     *
+     * @return la traccia creata, non ancora presente nel catalogo
+     * @throws IllegalArgumentException se uno o più attributi non sono validi
+     */
+    public Track createTrack(String title, String author, int duration, String genre, int year) {
+        return new ProxyTrack(title, author, duration, genre, year, null);
+    }
+
+    /**
+     * Reinserisce nel catalogo un'istanza di traccia già esistente e notifica
+     * gli observer.
+     *
+     * <p>Operazione speculare a {@link #removeTrack(Track)}, usata per il
+     * ripristino (Undo, US-16) di una traccia rimossa dalla libreria.</p>
+     *
+     * @param track la traccia da reinserire
+     * @throws NullPointerException     se {@code track} è null
+     * @throws IllegalArgumentException se la traccia è già presente nel catalogo
+     */
+    public void addTrackToCatalog(Track track) {
+        Objects.requireNonNull(track, "track must not be null");
+        catalog.addTrack(track);
+        logger.debug("Traccia reinserita nel catalogo: \"{}\" — {}", track.getTitle(), track.getAuthor());
         notifyObservers();
     }
 

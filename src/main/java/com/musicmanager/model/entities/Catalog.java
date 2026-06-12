@@ -46,6 +46,31 @@ public class Catalog implements TrackCollection {
     }
 
     /**
+     * Reinserisce nel catalogo un'istanza di traccia già esistente.
+     *
+     * <p>A differenza di {@link #addTrack(String, String, int, String, int)},
+     * che crea una nuova {@link ProxyTrack} dai metadati, questo metodo aggiunge
+     * direttamente l'istanza fornita: è pensato per il ripristino (Undo, US-16)
+     * di una traccia precedentemente rimossa, preservandone il riferimento.</p>
+     *
+     * @param track la traccia da reinserire; {@code null} è trattato come no-op
+     * @throws IllegalArgumentException se nel catalogo è già presente una traccia
+     *                                  con lo stesso titolo e autore
+     */
+    public void addTrack(Track track) {
+        if (track == null) {
+            return;
+        }
+        for (Track t : tracks) {
+            if (t.getTitle().equalsIgnoreCase(track.getTitle())
+                    && t.getAuthor().equalsIgnoreCase(track.getAuthor())) {
+                throw new IllegalArgumentException("Errore: La traccia è già presente nel catalogo.");
+            }
+        }
+        tracks.add(track);
+    }
+
+    /**
      * Rimuove dal catalogo la traccia specificata.
      *
      * <p>La rimozione avviene per identità/uguaglianza dell'istanza: la
