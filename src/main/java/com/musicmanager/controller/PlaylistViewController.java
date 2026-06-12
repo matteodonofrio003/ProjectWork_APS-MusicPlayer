@@ -284,8 +284,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
             };
 
             row.setOnDragDetected(event -> {
-                boolean isPaused = playbackContext == null || playbackContext.getState() instanceof com.musicmanager.model.playback.state.PausedState;
-                if (!row.isEmpty() && isPaused) {
+                if (!row.isEmpty()) {
                     Integer index = row.getIndex();
                     javafx.scene.input.Dragboard db = row.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
                     db.setDragView(row.snapshot(null, null));
