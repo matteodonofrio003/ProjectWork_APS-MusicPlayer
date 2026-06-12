@@ -46,6 +46,9 @@ public class MainViewController implements PlaybackObserver {
     private Button btnCreatePlaylist;
 
     @FXML
+    private Button btnGeneratePlaylist;
+
+    @FXML
     private BorderPane catalogContainer;
 
     // Player bottom bar bindings
@@ -250,6 +253,17 @@ public class MainViewController implements PlaybackObserver {
     public void setCreatePlaylistListener(Runnable onCreatePlaylist) {
         if (btnCreatePlaylist != null) {
             btnCreatePlaylist.setOnAction(event -> { if (onCreatePlaylist != null) onCreatePlaylist.run(); });
+        }
+    }
+
+    /**
+     * Registra il listener per il pulsante di generazione automatica playlist.
+     *
+     * @param onGeneratePlaylist il listener da eseguire al click del tasto
+     */
+    public void setGeneratePlaylistListener(Runnable onGeneratePlaylist) {
+        if (btnGeneratePlaylist != null) {
+            btnGeneratePlaylist.setOnAction(event -> { if (onGeneratePlaylist != null) onGeneratePlaylist.run(); });
         }
     }
 

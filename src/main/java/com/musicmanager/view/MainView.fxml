@@ -38,6 +38,10 @@
             <Button fx:id="btnCreatePlaylist" text="+ Crea Playlist" prefWidth="180.0" 
                     style="-fx-padding: 10; -fx-font-size: 11; -fx-text-fill: #0066cc;" />
             
+            <!-- Pulsante per generare playlist automatica -->
+            <Button fx:id="btnGeneratePlaylist" text="🎶 Genera Playlist" prefWidth="180.0" 
+                    style="-fx-padding: 10; -fx-font-size: 11; -fx-text-fill: #009688; -fx-font-weight: bold;" />
+            
         </VBox>
     </left>
     
