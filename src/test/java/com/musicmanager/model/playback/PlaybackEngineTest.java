@@ -148,6 +148,13 @@ public class PlaybackEngineTest {
         public void play() {}
         @Override
         public void updateMetadata(String title, String author, int duration, String genre, int year) {}
+        // Test double non focalizzato sui tag: stub minimali del contratto VisualTag (US-20).
+        @Override
+        public java.util.Set<com.musicmanager.model.entities.VisualTag> getTags() { return java.util.Collections.emptySet(); }
+        @Override
+        public boolean addTag(com.musicmanager.model.entities.VisualTag tag) { return false; }
+        @Override
+        public boolean removeTag(com.musicmanager.model.entities.VisualTag tag) { return false; }
     }
 
     private static class ArrayPlaylistIterator implements PlaylistIterator {

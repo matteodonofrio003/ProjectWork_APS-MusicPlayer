@@ -176,6 +176,20 @@ public class Bootstrapper {
             }
         });
 
+        // Handler aggiunta/rimozione tag visivi (US-20 T20.3):
+        // valida l'input e delega al Model, che notifica gli observer.
+        // La View si aggiorna passivamente tramite onCatalogUpdated().
+        catalogViewController.addTagToggleListener((track, tag, selected) -> {
+            if (track == null) {
+                return; // Validazione: senza traccia non si esegue alcuna mutazione
+            }
+            if (selected) {
+                model.addTagToTrack(track, tag);
+            } else {
+                model.removeTagFromTrack(track, tag);
+            }
+        });
+
         seedDemoData();
 
         // Collega i pulsanti della Sidebar

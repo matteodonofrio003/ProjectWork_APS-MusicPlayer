@@ -1,6 +1,7 @@
 package com.musicmanager.model;
 
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 
 import java.util.List;
 
@@ -66,6 +67,43 @@ public interface ICatalogModel {
      * @param track la traccia da rimuovere
      */
     void removeTrack(Track track);
+
+    /**
+     * Associa un {@link VisualTag} alla traccia indicata e, se il tag non era
+     * già presente, notifica tutti gli observer registrati con lo snapshot
+     * aggiornato del catalogo.
+     *
+     * <p>La notifica è emessa <b>solo</b> quando la mutazione modifica
+     * realmente lo stato della traccia, evitando aggiornamenti ridondanti
+     * della View. L'operazione delega la logica di dominio a
+     * {@link Track#addTag(VisualTag)}.</p>
+     *
+     * @param track la traccia da taggare; non deve essere {@code null}
+     * @param tag   il tag da aggiungere; non deve essere {@code null}
+     * @return {@code true} se il tag è stato aggiunto (stato modificato e
+     *         observer notificati), {@code false} se era già presente
+     * @throws NullPointerException     se {@code track} è {@code null}
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    boolean addTagToTrack(Track track, VisualTag tag);
+
+    /**
+     * Rimuove un {@link VisualTag} dalla traccia indicata e, se il tag era
+     * presente, notifica tutti gli observer registrati con lo snapshot
+     * aggiornato del catalogo.
+     *
+     * <p>La notifica è emessa <b>solo</b> quando la mutazione modifica
+     * realmente lo stato della traccia. L'operazione delega la logica di
+     * dominio a {@link Track#removeTag(VisualTag)}.</p>
+     *
+     * @param track la traccia da cui rimuovere il tag; non deve essere {@code null}
+     * @param tag   il tag da rimuovere; non deve essere {@code null}
+     * @return {@code true} se il tag è stato rimosso (stato modificato e
+     *         observer notificati), {@code false} se non era presente
+     * @throws NullPointerException     se {@code track} è {@code null}
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    boolean removeTagFromTrack(Track track, VisualTag tag);
 
     /**
      * Registra un observer che verrà notificato ad ogni aggiornamento

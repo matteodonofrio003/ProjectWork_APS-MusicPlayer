@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.strategy.SequentialStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
@@ -100,6 +101,30 @@ public class CatalogModelAdapter implements ICatalogModel {
         }
 
         notifyObservers();
+    }
+
+    @Override
+    public boolean addTagToTrack(Track track, VisualTag tag) {
+        Objects.requireNonNull(track, "track must not be null");
+        // La validazione di 'tag' (null) è delegata all'entità di dominio (Track.addTag).
+        boolean changed = track.addTag(tag);
+        if (changed) {
+            logger.debug("Tag {} aggiunto alla traccia: \"{}\"", tag, track.getTitle());
+            notifyObservers();
+        }
+        return changed;
+    }
+
+    @Override
+    public boolean removeTagFromTrack(Track track, VisualTag tag) {
+        Objects.requireNonNull(track, "track must not be null");
+        // La validazione di 'tag' (null) è delegata all'entità di dominio (Track.removeTag).
+        boolean changed = track.removeTag(tag);
+        if (changed) {
+            logger.debug("Tag {} rimosso dalla traccia: \"{}\"", tag, track.getTitle());
+            notifyObservers();
+        }
+        return changed;
     }
 
     @Override

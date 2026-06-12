@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.shared.TimeFormatter;
 import com.musicmanager.view.observers.PlaybackObserver;
 import com.musicmanager.view.util.HoverEffect;
@@ -15,7 +16,11 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -69,6 +74,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     private PlayTrackListener playTrackListener;
     private LoopTrackListener loopTrackListener;
     private EditTrackListener editTrackListener;
+    private TagToggleListener tagToggleListener;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private boolean isPlaybackSource = false;
 
@@ -145,6 +151,9 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
 
         // Configura colonna play
         configurePlayColumn();
+
+        // Configura colonna tag (badge + menu contestuale di gestione)
+        configureTagColumn();
 
         // Configura colonna delete
         configureDeleteColumn();
@@ -441,6 +450,171 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     }
 
     /**
+     * Configura la colonna "Tag": ogni cella mostra i badge dei
+     * {@link VisualTag} attualmente associati alla traccia e un pulsante che
+     * apre il pannello contestuale di gestione (un {@link ContextMenu} di
+     * {@link CheckMenuItem}).
+     *
+     * <p><b>Passive View:</b> la cella non scrive mai sul Model. La selezione o
+     * deselezione di un tag si limita a notificare il {@link TagToggleListener}
+     * registrato dal Controller; sarà quest'ultimo a invocare il Model. I badge
+     * vengono ricalcolati in {@link TableCell#updateItem} leggendo
+     * {@link Track#getTags()}: poiché la tabella viene ripopolata da
+     * {@link #onCatalogUpdated(List)} a seguito della notifica del Model, le
+     * icone si aggiornano da sole senza refresh manuale.</p>
+     */
+    private void configureTagColumn() {
+        TableColumn<Track, Void> tagColumn = new TableColumn<>("Tag");
+        tagColumn.setPrefWidth(130);
+        tagColumn.setResizable(false);
+        tagColumn.setSortable(false);
+
+        tagColumn.setCellFactory(col -> new TableCell<Track, Void>() {
+            private final Label badges = new Label();
+            private final Button tagBtn = new Button("🏷"); // 🏷
+            private final HBox box = new HBox(8, badges, tagBtn);
+
+            {
+                box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                badges.setStyle("-fx-font-size: 13;");
+
+                tagBtn.setStyle(
+                        "-fx-font-size: 11; " +
+                                "-fx-text-fill: white; " +
+                                "-fx-background-color: #6c5ce7; " +
+                                "-fx-cursor: hand; " +
+                                "-fx-alignment: center; " +
+                                "-fx-min-width: 26; -fx-max-width: 26; " +
+                                "-fx-min-height: 26; -fx-max-height: 26; " +
+                                "-fx-padding: 0; " +
+                                "-fx-background-radius: 999;");
+                HoverEffect.apply(tagBtn, "#6c5ce7", "#5a4bd1");
+
+                tagBtn.setOnAction(event -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size()) {
+                        Track track = getTableView().getItems().get(idx);
+                        if (track != null) {
+                            showTagContextMenu(track, tagBtn);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                    return;
+                }
+                int idx = getIndex();
+                if (idx < 0 || idx >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                    return;
+                }
+                Track track = getTableView().getItems().get(idx);
+                badges.setText(renderBadges(track.getTags()));
+                setGraphic(box);
+            }
+        });
+
+        trackTable.getColumns().add(tagColumn);
+        logger.debug("Colonna tag configurata");
+    }
+
+    /**
+     * Apre il pannello contestuale di gestione dei tag per la traccia indicata.
+     *
+     * <p>Costruisce al volo un {@link CheckMenuItem} per ogni {@link VisualTag},
+     * pre-selezionandolo in base allo stato corrente della traccia. Al toggle di
+     * una voce viene notificato il {@link TagToggleListener}, passando traccia,
+     * tag e nuovo stato del check (true = aggiungi, false = rimuovi).</p>
+     *
+     * @param track  la traccia su cui agire
+     * @param anchor il nodo UI a cui ancorare il menu
+     */
+    private void showTagContextMenu(Track track, Node anchor) {
+        ContextMenu menu = new ContextMenu();
+        java.util.Set<VisualTag> current = track.getTags();
+        for (VisualTag tag : VisualTag.values()) {
+            CheckMenuItem item = new CheckMenuItem(tagLabel(tag));
+            item.setSelected(current.contains(tag));
+            item.setOnAction(event -> {
+                if (tagToggleListener != null) {
+                    tagToggleListener.onTagToggle(track, tag, item.isSelected());
+                }
+            });
+            menu.getItems().add(item);
+        }
+        menu.show(anchor, javafx.geometry.Side.BOTTOM, 0, 0);
+    }
+
+    /**
+     * Compone la stringa di badge dei tag rispettando l'ordine di dichiarazione
+     * dell'enum (resa visiva stabile).
+     *
+     * @param tags i tag della traccia (può essere vuoto, mai {@code null})
+     * @return la sequenza di icone separate da spazio, stringa vuota se nessun tag
+     */
+    private static String renderBadges(java.util.Set<VisualTag> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (VisualTag tag : VisualTag.values()) {
+            if (tags.contains(tag)) {
+                if (sb.length() > 0) {
+                    sb.append(' ');
+                }
+                sb.append(tagBadge(tag));
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Mappa un {@link VisualTag} sull'icona compatta usata nei badge.
+     * La resa grafica è responsabilità esclusiva della View.
+     *
+     * @param tag il tag da rappresentare
+     * @return l'icona del badge
+     */
+    private static String tagBadge(VisualTag tag) {
+        return switch (tag) {
+            case FAVORITE -> "❤";          // ❤
+            case EXPLICIT -> "🅴";    // 🅴
+            case NEW_RELEASE -> "🆕"; // 🆕
+        };
+    }
+
+    /**
+     * Mappa un {@link VisualTag} sull'etichetta descrittiva mostrata nelle voci
+     * del menu contestuale. La resa testuale è responsabilità della View.
+     *
+     * @param tag il tag da rappresentare
+     * @return l'etichetta descrittiva
+     */
+    private static String tagLabel(VisualTag tag) {
+        return switch (tag) {
+            case FAVORITE -> "❤  Preferito";
+            case EXPLICIT -> "🅴  Explicit";
+            case NEW_RELEASE -> "🆕  Nuova uscita";
+        };
+    }
+
+    /**
+     * Registra il listener invocato quando l'utente seleziona/deseleziona un
+     * tag dal pannello contestuale. Punto d'aggancio per il Controller
+     * (pattern Passive View).
+     *
+     * @param listener il listener del controller
+     */
+    public void addTagToggleListener(TagToggleListener listener) {
+        this.tagToggleListener = listener;
+    }
+
+    /**
      * Restituisce il TableView per l'integrazione con il layout.
      *
      * @return il TableView
@@ -507,6 +681,25 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     public interface EditTrackListener {
         void onEditTrack(Track oldTrack, String newTitle, String newAuthor, int newDuration, String newGenre,
                 int newYear);
+    }
+
+    /**
+     * Listener per l'aggiunta/rimozione di un {@link VisualTag} dal pannello
+     * contestuale dei tag.
+     *
+     * <p>Canale di comunicazione View → Controller: la View emette l'evento, il
+     * Controller lo valida e aggiorna il Model. La View non conosce il Model.</p>
+     */
+    public interface TagToggleListener {
+        /**
+         * Notifica il toggle di un tag su una traccia.
+         *
+         * @param track    la traccia interessata
+         * @param tag      il tag selezionato/deselezionato
+         * @param selected {@code true} se il tag va aggiunto (check attivo),
+         *                 {@code false} se va rimosso (check disattivato)
+         */
+        void onTagToggle(Track track, VisualTag tag, boolean selected);
     }
 
     /**

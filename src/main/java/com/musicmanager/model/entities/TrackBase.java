@@ -1,6 +1,9 @@
 package com.musicmanager.model.entities;
 
 import java.time.Year;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Classe astratta base che implementa l'interfaccia Track.
@@ -12,6 +15,18 @@ public abstract class TrackBase implements Track {
     private int duration;
     private String genre;
     private int year;
+
+    /**
+     * Insieme dei tag visivi associati alla traccia.
+     *
+     * <p>Implementato con {@link EnumSet} per garantire l'unicità dei valori e
+     * massimizzare le performance (rappresentazione interna a bit vector).
+     * Il riferimento è {@code final}: la collezione viene inizializzata vuota
+     * alla creazione della traccia e le mutazioni ({@link #addTag(VisualTag)} /
+     * {@link #removeTag(VisualTag)}) avvengono sempre sul medesimo insieme,
+     * mai tramite riassegnazione.</p>
+     */
+    private final EnumSet<VisualTag> tags = EnumSet.noneOf(VisualTag.class);
 
     public TrackBase(String title, String author, int duration, String genre, int year) {
         validateAttributes(title, author, duration, genre, year);
@@ -67,6 +82,62 @@ public abstract class TrackBase implements Track {
     @Override
     public int getYear() {
         return year;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Restituisce una vista non modificabile dell'insieme interno tramite
+     * {@link Collections#unmodifiableSet(Set)}: i chiamanti possono consultare
+     * i tag ma non alterarli, salvaguardando l'incapsulamento del Model.</p>
+     *
+     * @return insieme non modificabile dei {@link VisualTag} della traccia
+     *         (vuoto se nessun tag è associato)
+     */
+    @Override
+    public Set<VisualTag> getTags() {
+        return Collections.unmodifiableSet(tags);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega a {@link EnumSet#add(Object)}, che restituisce {@code true}
+     * solo quando l'insieme viene effettivamente modificato: il valore di
+     * ritorno costituisce quindi il segnale di "stato cambiato" su cui il Model
+     * di coordinamento basa l'eventuale notifica agli observer. L'entità resta
+     * volutamente ignara di View e listener (separazione MVC).</p>
+     *
+     * @param tag il tag da aggiungere; non può essere {@code null}
+     * @return {@code true} se il tag è stato aggiunto, {@code false} se già presente
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    @Override
+    public boolean addTag(VisualTag tag) {
+        if (tag == null) {
+            throw new IllegalArgumentException("Il tag da aggiungere non può essere null");
+        }
+        return tags.add(tag);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega a {@link EnumSet#remove(Object)}, che restituisce {@code true}
+     * solo quando il tag era presente ed è stato rimosso: come per
+     * {@link #addTag(VisualTag)}, il valore di ritorno è il segnale di "stato
+     * cambiato" che abilita l'eventuale notifica agli observer a monte.</p>
+     *
+     * @param tag il tag da rimuovere; non può essere {@code null}
+     * @return {@code true} se il tag è stato rimosso, {@code false} se non presente
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    @Override
+    public boolean removeTag(VisualTag tag) {
+        if (tag == null) {
+            throw new IllegalArgumentException("Il tag da rimuovere non può essere null");
+        }
+        return tags.remove(tag);
     }
 
     @Override

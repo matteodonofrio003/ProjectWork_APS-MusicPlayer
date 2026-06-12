@@ -1,5 +1,7 @@
 package com.musicmanager.model.entities;
 
+import java.util.Set;
+
 /**
  * Contratto dell'entità di dominio Track.
  *
@@ -24,6 +26,52 @@ public interface Track {
     String getGenre();
     int getYear();
     void play();
+
+    /**
+     * Restituisce i {@link VisualTag} associati alla traccia in sola lettura.
+     *
+     * <p>La collezione restituita è una vista non modificabile: ogni tentativo
+     * di alterarla solleva {@link UnsupportedOperationException}, preservando
+     * l'incapsulamento dello stato interno. La mutazione dei tag è consentita
+     * unicamente tramite {@link #addTag(VisualTag)} e
+     * {@link #removeTag(VisualTag)}.</p>
+     *
+     * @return insieme non modificabile dei tag visivi della traccia
+     *         (vuoto se nessun tag è associato)
+     */
+    Set<VisualTag> getTags();
+
+    /**
+     * Associa un {@link VisualTag} alla traccia.
+     *
+     * <p>L'operazione è idempotente: poiché i tag sono mantenuti in un insieme,
+     * aggiungere un tag già presente non altera lo stato. Il valore restituito
+     * segnala se la mutazione ha effettivamente modificato l'insieme; spetta al
+     * Model di coordinamento (il Subject che detiene gli observer) emettere la
+     * notifica alla View solo in caso di cambiamento effettivo.</p>
+     *
+     * @param tag il tag da aggiungere; non può essere {@code null}
+     * @return {@code true} se il tag è stato aggiunto (insieme modificato),
+     *         {@code false} se era già presente
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    boolean addTag(VisualTag tag);
+
+    /**
+     * Rimuove un {@link VisualTag} dalla traccia.
+     *
+     * <p>L'operazione è idempotente: rimuovere un tag non presente non altera
+     * lo stato. Il valore restituito segnala se la mutazione ha effettivamente
+     * modificato l'insieme; spetta al Model di coordinamento (il Subject che
+     * detiene gli observer) emettere la notifica alla View solo in caso di
+     * cambiamento effettivo.</p>
+     *
+     * @param tag il tag da rimuovere; non può essere {@code null}
+     * @return {@code true} se il tag era presente ed è stato rimosso,
+     *         {@code false} se non era presente
+     * @throws IllegalArgumentException se {@code tag} è {@code null}
+     */
+    boolean removeTag(VisualTag tag);
 
     /**
      * Aggiorna i metadati della traccia.

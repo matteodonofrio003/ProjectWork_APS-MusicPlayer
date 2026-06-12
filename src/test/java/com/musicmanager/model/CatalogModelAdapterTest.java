@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.ProxyTrack;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 
 /**
  * Test suite per {@link CatalogModelAdapter}.
@@ -419,6 +420,103 @@ public class CatalogModelAdapterTest {
 
             assertThrows(IllegalArgumentException.class,
                     () -> adapter.removeTrackFromPlaylist("Inesistente", track));
+        }
+    }
+
+    // =========================================================================
+    // Gestione tag (addTagToTrack / removeTagFromTrack) — US-20 T20.4
+    // =========================================================================
+
+    @Nested
+    @DisplayName("Gestione tag (addTagToTrack / removeTagFromTrack)")
+    public class TagManagementTests {
+
+        private Track track;
+
+        @BeforeEach
+        public void setUpTrack() {
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            track = adapter.getAllTracks().get(0);
+        }
+
+        @Test
+        @DisplayName("addTagToTrack con un nuovo tag muta lo stato e notifica gli observer una sola volta")
+        public void givenNewTag_whenAddTagToTrack_thenStoresTagAndNotifiesObserverOnce() {
+            // Arrange
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act
+            boolean changed = adapter.addTagToTrack(track, VisualTag.FAVORITE);
+
+            // Assert
+            assertTrue(changed, "L'aggiunta di un nuovo tag deve restituire true");
+            assertTrue(track.getTags().contains(VisualTag.FAVORITE));
+            verify(observer, times(1)).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("addTagToTrack con un tag già presente non muta lo stato né notifica gli observer")
+        public void givenExistingTag_whenAddTagToTrackAgain_thenObserverIsNotNotified() {
+            // Arrange: il tag è già presente prima di registrare l'observer
+            adapter.addTagToTrack(track, VisualTag.FAVORITE);
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act
+            boolean changed = adapter.addTagToTrack(track, VisualTag.FAVORITE);
+
+            // Assert
+            assertFalse(changed, "Un tag duplicato deve restituire false");
+            assertEquals(1, track.getTags().size(), "Non deve essere aggiunto un secondo tag");
+            verify(observer, never()).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("removeTagFromTrack con un tag presente muta lo stato e notifica una sola volta")
+        public void givenExistingTag_whenRemoveTagFromTrack_thenRemovesAndNotifiesOnce() {
+            // Arrange
+            adapter.addTagToTrack(track, VisualTag.EXPLICIT);
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act
+            boolean changed = adapter.removeTagFromTrack(track, VisualTag.EXPLICIT);
+
+            // Assert
+            assertTrue(changed, "La rimozione di un tag presente deve restituire true");
+            assertFalse(track.getTags().contains(VisualTag.EXPLICIT));
+            verify(observer, times(1)).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("removeTagFromTrack con un tag inesistente non muta lo stato né notifica gli observer")
+        public void givenAbsentTag_whenRemoveTagFromTrack_thenObserverIsNotNotified() {
+            // Arrange: nessun tag presente
+            CatalogObserver observer = mock(CatalogObserver.class);
+            adapter.addObserver(observer);
+
+            // Act
+            boolean changed = adapter.removeTagFromTrack(track, VisualTag.NEW_RELEASE);
+
+            // Assert
+            assertFalse(changed, "La rimozione di un tag assente deve restituire false");
+            assertTrue(track.getTags().isEmpty(), "L'insieme dei tag non deve essere modificato");
+            verify(observer, never()).onCatalogUpdated(anyList());
+        }
+
+        @Test
+        @DisplayName("addTagToTrack con traccia null solleva NullPointerException")
+        public void givenNullTrack_whenAddTagToTrack_thenThrowsNullPointerException() {
+            // Act + Assert
+            assertThrows(NullPointerException.class, () -> adapter.addTagToTrack(null, VisualTag.FAVORITE));
+        }
+
+        @Test
+        @DisplayName("addTagToTrack con tag null solleva IllegalArgumentException (delega all'entità)")
+        public void givenNullTag_whenAddTagToTrack_thenThrowsIllegalArgumentException() {
+            // Act + Assert
+            assertThrows(IllegalArgumentException.class, () -> adapter.addTagToTrack(track, null));
         }
     }
 
