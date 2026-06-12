@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 
 /**
  * Servizio di dominio responsabile per l'estrazione delle statistiche
- * e aggregazioni sui dati musicali, come la Top N delle tracce o delle playlist.
+ * e aggregazioni sui dati musicali, come la Top N delle tracce o delle
+ * playlist.
  * Agisce inoltre da Subject/Observer: si registra ai cambiamenti del modello
  * (riproduzioni completate, aggiunta di tracce) e notifica i propri observer
  * (la UI) quando c'è un aggiornamento alle statistiche.
@@ -29,7 +30,7 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
      */
     public StatisticsService(CatalogModelAdapter modelAdapter) {
         this.modelAdapter = Objects.requireNonNull(modelAdapter, "CatalogModelAdapter non può essere null");
-        
+
         // Si registra agli eventi del catalogo e della riproduzione
         this.modelAdapter.addObserver(this);
         this.modelAdapter.getPlaybackContext().addObserver(this);
@@ -37,6 +38,7 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
 
     /**
      * Registra un observer interessato agli aggiornamenti delle statistiche.
+     * 
      * @param observer l'observer da aggiungere
      */
     public void addObserver(StatisticsObserver observer) {
@@ -47,6 +49,7 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
 
     /**
      * Rimuove un observer precedentemente registrato.
+     * 
      * @param observer l'observer da rimuovere
      */
     public void removeObserver(StatisticsObserver observer) {
@@ -65,46 +68,106 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
     }
 
     /**
-     * Estrae la top N delle tracce più riprodotte dal catalogo.
+     * Estrae i brani più riprodotti basandosi su una soglia statistica dinamica.
+     * Vengono selezionati gli elementi il cui conteggio di riproduzione è maggiore
+     * di μ + σ.
      *
-     * @param limit la dimensione massima della lista restituita
-     * @return la lista delle N tracce più riprodotte
+     * @return la lista dei brani "top"
      */
-    public List<Track> getTopTracks(int limit) {
-        if (limit <= 0) {
-            throw new IllegalArgumentException("Il limite deve essere maggiore di zero");
+    public List<Track> getTopTracks() {
+        List<Track> allTracks = modelAdapter.getAllTracks();
+        int n = allTracks.size();
+
+        if (n < 5) {
+            return allTracks.stream()
+                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
+                    .collect(Collectors.toList());
         }
 
-        return modelAdapter.getAllTracks().stream()
+        double mean = allTracks.stream()
+                .mapToInt(Track::getPlayCount)
+                .average()
+                .orElse(0.0);
+
+        double variance = allTracks.stream()
+                .mapToDouble(t -> Math.pow(t.getPlayCount() - mean, 2))
+                .average()
+                .orElse(0.0);
+        double stdDev = Math.sqrt(variance);
+
+        double threshold = mean + stdDev;
+
+        List<Track> topTracks = allTracks.stream()
+                .filter(t -> t.getPlayCount() > threshold)
                 .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                .limit(limit)
                 .collect(Collectors.toList());
+
+        if (topTracks.isEmpty()) {
+            return allTracks.stream()
+                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
+                    .limit(3)
+                    .collect(Collectors.toList());
+        }
+
+        return topTracks;
     }
 
     /**
-     * Estrae la top N delle playlist più riprodotte.
+     * Estrae le playlist più riprodotte basandosi su una soglia statistica
+     * dinamica.
+     * Vengono selezionati gli elementi il cui conteggio di riproduzione è maggiore
+     * di μ + σ.
      *
-     * @param limit la dimensione massima della lista restituita
-     * @return la lista delle N playlist più riprodotte
+     * @return la lista delle playlist "top"
      */
-    public List<Playlist> getTopPlaylists(int limit) {
-        if (limit <= 0) {
-            throw new IllegalArgumentException("Il limite deve essere maggiore di zero");
-        }
-
-        return modelAdapter.getAllPlaylistNames().stream()
+    public List<Playlist> getTopPlaylists() {
+        List<Playlist> allPlaylists = modelAdapter.getAllPlaylistNames().stream()
                 .map(modelAdapter::getPlaylistByName)
                 .filter(Objects::nonNull)
-                .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
-                .limit(limit)
                 .collect(Collectors.toList());
+
+        int n = allPlaylists.size();
+
+        if (n < 5) {
+            return allPlaylists.stream()
+                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
+                    .collect(Collectors.toList());
+        }
+
+        double mean = allPlaylists.stream()
+                .mapToInt(Playlist::getPlayCount)
+                .average()
+                .orElse(0.0);
+
+        double variance = allPlaylists.stream()
+                .mapToDouble(p -> Math.pow(p.getPlayCount() - mean, 2))
+                .average()
+                .orElse(0.0);
+        double stdDev = Math.sqrt(variance);
+
+        double threshold = mean + stdDev;
+
+        List<Playlist> topPlaylists = allPlaylists.stream()
+                .filter(p -> p.getPlayCount() > threshold)
+                .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
+                .collect(Collectors.toList());
+
+        if (topPlaylists.isEmpty()) {
+            return allPlaylists.stream()
+                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
+                    .limit(3)
+                    .collect(Collectors.toList());
+        }
+
+        return topPlaylists;
     }
 
     // --- Implementazione di PlaybackObserver ---
 
     @Override
     public void update(Track track, int time) {
-        // Ignorato: gli aggiornamenti secondo per secondo non cambiano le statistiche top N
+        // Ignorato: gli aggiornamenti secondo per secondo non cambiano le statistiche
+        // top N
     }
 
     @Override
@@ -117,7 +180,8 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
 
     @Override
     public void onCatalogUpdated(List<Track> snapshot) {
-        // Una traccia è stata rimossa, aggiunta o aggiornata. Potrebbe influenzare la top N.
+        // Una traccia è stata rimossa, aggiunta o aggiornata. Potrebbe influenzare la
+        // top N.
         notifyStatisticsObservers();
     }
 }
