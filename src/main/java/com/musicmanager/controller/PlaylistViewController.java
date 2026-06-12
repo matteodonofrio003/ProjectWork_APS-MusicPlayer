@@ -1,13 +1,17 @@
 package com.musicmanager.controller;
 
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.shared.TimeFormatter;
 import com.musicmanager.view.util.HoverEffect;
+import com.musicmanager.view.util.TagButtonStyler;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -39,7 +43,7 @@ import javafx.util.converter.IntegerStringConverter;
  * @version 1.0.0
  * @since Sprint 2 — Gestione Playlist
  */
-public class PlaylistViewController implements PlaybackObserver {
+public class PlaylistViewController implements PlaybackObserver, CatalogObserver {
 
     private static final Logger logger = LoggerFactory.getLogger(PlaylistViewController.class);
 
@@ -63,6 +67,7 @@ public class PlaylistViewController implements PlaybackObserver {
     private PlayTrackListener playTrackListener;
     private LoopTrackListener loopTrackListener;
     private EditTrackListener editTrackListener;
+    private TagToggleListener tagToggleListener;
     private Runnable playPlaylistListener;
     private Runnable deletePlaylistListener;
     private TableView<Track> playlistTable;
@@ -149,6 +154,27 @@ public class PlaylistViewController implements PlaybackObserver {
      */
     @Override
     public void update(Track track, int time) {
+        Platform.runLater(() -> {
+            if (playlistTable != null && playlistTable.getEditingCell() == null) {
+                playlistTable.refresh();
+            }
+        });
+    }
+
+    /**
+     * Reagisce alle mutazioni del catalogo/Model (incluse aggiunte e rimozioni
+     * di {@link VisualTag}) rinfrescando la tabella.
+     *
+     * <p>Poiché le tracce della playlist sono le <b>stesse istanze</b> presenti
+     * nel catalogo, un tag modificato altrove (es. dalla vista catalogo) diventa
+     * immediatamente visibile anche qui: basta ridisegnare le righe. Lo snapshot
+     * ricevuto non viene usato perché la playlist mostra il proprio
+     * sottoinsieme, non l'intero catalogo.</p>
+     *
+     * @param tracks lo snapshot aggiornato del catalogo (non utilizzato)
+     */
+    @Override
+    public void onCatalogUpdated(List<Track> tracks) {
         Platform.runLater(() -> {
             if (playlistTable != null && playlistTable.getEditingCell() == null) {
                 playlistTable.refresh();
@@ -435,6 +461,60 @@ public class PlaylistViewController implements PlaybackObserver {
         });
         yearCol.setPrefWidth(80);
 
+        // Colonna Tag: 3 pulsanti toggle dei VisualTag, identici al catalogo.
+        // Le tracce sono istanze condivise col catalogo, quindi un toggle qui si
+        // riflette automaticamente anche nel catalogo (e viceversa).
+        TableColumn<Track, Void> tagCol = new TableColumn<>("Tag");
+        tagCol.setPrefWidth(150);
+        tagCol.setResizable(false);
+        tagCol.setSortable(false);
+        tagCol.setCellFactory(col -> new TableCell<>() {
+            private final Button favoriteBtn = new Button(TagButtonStyler.glyph(VisualTag.FAVORITE));
+            private final Button explicitBtn = new Button(TagButtonStyler.glyph(VisualTag.EXPLICIT));
+            private final Button newReleaseBtn = new Button(TagButtonStyler.glyph(VisualTag.NEW_RELEASE));
+            private final HBox box = new HBox(6, favoriteBtn, explicitBtn, newReleaseBtn);
+
+            {
+                box.setAlignment(javafx.geometry.Pos.CENTER);
+                wireTagButton(favoriteBtn, VisualTag.FAVORITE);
+                wireTagButton(explicitBtn, VisualTag.EXPLICIT);
+                wireTagButton(newReleaseBtn, VisualTag.NEW_RELEASE);
+            }
+
+            private void wireTagButton(Button button, VisualTag tag) {
+                button.setOnAction(event -> {
+                    int idx = getIndex();
+                    if (idx < 0 || idx >= getTableView().getItems().size()) {
+                        return;
+                    }
+                    Track track = getTableView().getItems().get(idx);
+                    if (track != null && tagToggleListener != null) {
+                        boolean willBeSelected = !track.getTags().contains(tag);
+                        tagToggleListener.onTagToggle(track, tag, willBeSelected);
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                    return;
+                }
+                int idx = getIndex();
+                if (idx < 0 || idx >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                    return;
+                }
+                Set<VisualTag> tags = getTableView().getItems().get(idx).getTags();
+                TagButtonStyler.apply(favoriteBtn, VisualTag.FAVORITE, tags.contains(VisualTag.FAVORITE));
+                TagButtonStyler.apply(explicitBtn, VisualTag.EXPLICIT, tags.contains(VisualTag.EXPLICIT));
+                TagButtonStyler.apply(newReleaseBtn, VisualTag.NEW_RELEASE, tags.contains(VisualTag.NEW_RELEASE));
+                setGraphic(box);
+            }
+        });
+
         TableColumn<Track, Void> removeCol = new TableColumn<>("Azioni");
         removeCol.setPrefWidth(100);
         removeCol.setResizable(false);
@@ -493,7 +573,7 @@ public class PlaylistViewController implements PlaybackObserver {
             }
         });
 
-        table.getColumns().addAll(playCol, titleCol, authorCol, durationCol, genreCol, yearCol, removeCol);
+        table.getColumns().addAll(playCol, titleCol, authorCol, durationCol, genreCol, yearCol, tagCol, removeCol);
         table.setEditable(true);
 
         return table;
@@ -554,6 +634,25 @@ public class PlaylistViewController implements PlaybackObserver {
     }
 
     /**
+     * Listener per l'aggiunta/rimozione di un {@link VisualTag} dai pulsanti-tag
+     * di una traccia nella playlist.
+     *
+     * <p>Canale View → Controller (Passive View): la View notifica solo traccia,
+     * tag e nuovo stato; il Controller aggiorna il Model. Dato che le tracce sono
+     * condivise col catalogo, la modifica si propaga automaticamente ad esso.</p>
+     */
+    public interface TagToggleListener {
+        /**
+         * Notifica il toggle di un tag su una traccia della playlist.
+         *
+         * @param track    la traccia interessata
+         * @param tag      il tag selezionato/deselezionato
+         * @param selected {@code true} se il tag va aggiunto, {@code false} se rimosso
+         */
+        void onTagToggle(Track track, VisualTag tag, boolean selected);
+    }
+
+    /**
      * Crea un cell factory per l'editing che impedisce la modifica se la traccia è in riproduzione.
      *
      * @param converter il convertitore da Stringa a Tipo
@@ -593,6 +692,17 @@ public class PlaylistViewController implements PlaybackObserver {
      */
     public void setEditTrackListener(EditTrackListener listener) {
         this.editTrackListener = listener;
+    }
+
+    /**
+     * Registra il listener invocato quando l'utente fa toggle di un tag dai
+     * pulsanti della colonna "Tag". Punto d'aggancio per il Controller
+     * (pattern Passive View).
+     *
+     * @param listener il listener del controller
+     */
+    public void setTagToggleListener(TagToggleListener listener) {
+        this.tagToggleListener = listener;
     }
 
     /**

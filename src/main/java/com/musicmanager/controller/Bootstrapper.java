@@ -21,6 +21,7 @@ import com.musicmanager.model.filter_strategies.TrackFilterStrategy;
 import com.musicmanager.model.filter_strategies.YearFilterStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.view.PlaybackControlsView;
+import com.musicmanager.view.util.TagButtonStyler;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -90,8 +91,11 @@ public class Bootstrapper {
         FXMLLoader addTrackLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/AddTrackView.fxml"));
         addTrackRoot = addTrackLoader.load();
 
-        // Registra l'observer per l'aggiornamento automatico in tempo reale
+        // Registra gli observer per l'aggiornamento automatico in tempo reale.
+        // Anche la playlist è observer del catalogo: così un tag modificato nel
+        // catalogo si riflette subito sulle tracce (condivise) mostrate qui.
         model.addObserver(catalogViewController);
+        model.addObserver(playlistViewController);
 
         // Cablaggio del player e degli observer di playback
         mainViewController.setPlaybackContext(model.getPlaybackContext());
@@ -182,19 +186,11 @@ public class Bootstrapper {
             }
         });
 
-        // Handler aggiunta/rimozione tag visivi (US-20 T20.3):
-        // valida l'input e delega al Model, che notifica gli observer.
-        // La View si aggiorna passivamente tramite onCatalogUpdated().
-        catalogViewController.addTagToggleListener((track, tag, selected) -> {
-            if (track == null) {
-                return; // Validazione: senza traccia non si esegue alcuna mutazione
-            }
-            if (selected) {
-                model.addTagToTrack(track, tag);
-            } else {
-                model.removeTagFromTrack(track, tag);
-            }
-        });
+        // Handler aggiunta/rimozione tag visivi (US-20): condiviso tra catalogo e
+        // playlist. Valida l'input e delega al Model, che notifica gli observer;
+        // entrambe le view si aggiornano passivamente tramite onCatalogUpdated().
+        catalogViewController.addTagToggleListener(this::handleTagToggle);
+        playlistViewController.setTagToggleListener(this::handleTagToggle);
 
         // Handler "Crea da Tag" (US-21 T21.2): la View notifica solo il tag scelto;
         // il Controller chiede il nome e delega la generazione al Model.
@@ -326,17 +322,18 @@ public class Bootstrapper {
     /**
      * Handler per la generazione automatica di una playlist.
      *
-     * <p>Flusso UX: l'utente sceglie il criterio di filtraggio (Genere o Anno)
-     * tramite un {@link ChoiceDialog}, poi inserisce il valore specifico e il
-     * nome della playlist tramite {@link TextInputDialog}.</p>
+     * <p>Flusso UX: l'utente sceglie il criterio di filtraggio (Genere, Anno o
+     * Tag) tramite un {@link ChoiceDialog}, poi inserisce/seleziona il valore
+     * specifico; il nome viene generato automaticamente.</p>
      *
      * <p>Il filtraggio è delegato al pattern Strategy tramite
      * {@link TrackFilterStrategy} e le sue implementazioni concrete
-     * ({@link GenreFilterStrategy}, {@link YearFilterStrategy}).</p>
+     * ({@link GenreFilterStrategy}, {@link YearFilterStrategy},
+     * {@link TagFilterStrategy}).</p>
      */
     private void handleGeneratePlaylist() {
         // Step 1: scelta del criterio di filtraggio
-        ChoiceDialog<String> criterionDialog = new ChoiceDialog<>("Genere", "Genere", "Anno");
+        ChoiceDialog<String> criterionDialog = new ChoiceDialog<>("Genere", "Genere", "Anno", "Tag");
         criterionDialog.setTitle("Genera Playlist Automatica");
         criterionDialog.setHeaderText("Seleziona il criterio di filtraggio");
         criterionDialog.setContentText("Filtra per:");
@@ -370,7 +367,7 @@ public class Bootstrapper {
                 return;
             }
             playlistName = "La tua playlist " + genreValue;
-        } else {
+        } else if ("Anno".equals(criterion)) {
             TextInputDialog yearDialog = new TextInputDialog();
             yearDialog.setTitle("Genera Playlist per Anno");
             yearDialog.setHeaderText(null);
@@ -394,6 +391,28 @@ public class Bootstrapper {
                 return;
             }
             playlistName = "Il meglio del " + year;
+        } else {
+            // Step 2 (Tag): scelta del VisualTag con etichette leggibili,
+            // riusando le label della View per coerenza con i pulsanti-tag.
+            java.util.Map<String, VisualTag> tagByLabel = new java.util.LinkedHashMap<>();
+            for (VisualTag t : VisualTag.values()) {
+                tagByLabel.put(TagButtonStyler.label(t), t);
+            }
+            List<String> tagLabels = new java.util.ArrayList<>(tagByLabel.keySet());
+
+            ChoiceDialog<String> tagDialog = new ChoiceDialog<>(tagLabels.get(0), tagLabels);
+            tagDialog.setTitle("Genera Playlist per Tag");
+            tagDialog.setHeaderText(null);
+            tagDialog.setContentText("Seleziona il tag:");
+
+            Optional<String> tagResult = tagDialog.showAndWait();
+            if (tagResult.isEmpty()) {
+                return;
+            }
+
+            VisualTag tag = tagByLabel.get(tagResult.get());
+            strategy = new TagFilterStrategy(tag);
+            playlistName = "Playlist " + tag.name();
         }
 
         // Step 3: generazione tramite il Model (Strategy Pattern)
@@ -452,6 +471,27 @@ public class Bootstrapper {
                 "Playlist '" + playlistName + "' generata con successo!", "Successo");
         } catch (IllegalArgumentException ex) {
             mainViewController.showError(ex.getMessage(), "Errore Generazione Playlist");
+        }
+    }
+
+    /**
+     * Handler condiviso (catalogo e playlist) per il toggle di un {@link VisualTag}
+     * su una traccia (US-20). Valida l'input e delega al Model; la mutazione,
+     * avvenendo su un'istanza {@link Track} condivisa, si riflette ovunque la
+     * traccia sia presente, e la notifica del Model aggiorna entrambe le view.
+     *
+     * @param track    la traccia su cui agire (ignorata se {@code null})
+     * @param tag      il tag da aggiungere o rimuovere
+     * @param selected {@code true} per aggiungere il tag, {@code false} per rimuoverlo
+     */
+    private void handleTagToggle(Track track, VisualTag tag, boolean selected) {
+        if (track == null) {
+            return; // Validazione: senza traccia non si esegue alcuna mutazione
+        }
+        if (selected) {
+            model.addTagToTrack(track, tag);
+        } else {
+            model.removeTagFromTrack(track, tag);
         }
     }
 
