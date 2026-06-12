@@ -78,6 +78,9 @@ public class PlaybackContext {
     /** Flag che controlla il ciclo del thread di riproduzione. */
     private volatile boolean playing;
 
+    /** Indica se la traccia corrente è già stata conteggiata come riprodotta. */
+    private volatile boolean trackCounted;
+
     /** Thread daemon dedicato alla riproduzione. */
     private Thread playbackThread;
 
@@ -96,6 +99,7 @@ public class PlaybackContext {
         this.currentPlaylist = null;
         this.currentSecond = 0;
         this.playing = false;
+        this.trackCounted = false;
     }
 
     /**
@@ -224,22 +228,28 @@ public class PlaybackContext {
                             track.getTitle(), currentSecond, track.getDuration());
                     notifyObservers();
 
-                    // Traccia terminata: arresta il thread e torna in pausa
-                    if (currentSecond >= track.getDuration()) {
-                        logger.info("Riproduzione completata: \"{}\"", track.getTitle());
-                        
+                    // Controllo soglia 50% del tempo di riproduzione per incrementare i contatori
+                    if (!trackCounted && track.getDuration() > 0 && currentSecond >= (track.getDuration() / 2.0)) {
+                        trackCounted = true;
                         track.incrementPlayCount();
                         if (currentPlaylist != null) {
                             currentPlaylist.incrementPlayCount();
                         }
+                        logger.info("Soglia 50% raggiunta: conteggio incrementato per la traccia \"{}\"", track.getTitle());
                         
                         for (PlaybackObserver observer : observers) {
                             observer.onTrackCompleted(track);
                         }
+                    }
+
+                    // Traccia terminata: arresta il thread e torna in pausa
+                    if (currentSecond >= track.getDuration()) {
+                        logger.info("Riproduzione completata: \"{}\"", track.getTitle());
                         
                         if (currentIterator != null && currentIterator.hasNext()) {
                             currentTrack = currentIterator.next();
                             currentSecond = 0;
+                            trackCounted = false;
                             logger.info("Passaggio automatico alla traccia successiva: \"{}\"", currentTrack.getTitle());
                             notifyObservers();
                         } else {
@@ -301,6 +311,7 @@ public class PlaybackContext {
         this.currentTrack = null;
         this.currentPlaylist = null;
         this.currentSecond = 0;
+        this.trackCounted = false;
         this.currentState = new PausedState();
         notifyObservers();
     }
@@ -324,6 +335,7 @@ public class PlaybackContext {
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
         this.currentPlaylist = null;
+        this.trackCounted = false;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
@@ -365,6 +377,7 @@ public class PlaybackContext {
         }
 
         this.currentTrack = found;
+        this.trackCounted = false;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
 
         this.currentSecond = 0;
@@ -407,6 +420,7 @@ public class PlaybackContext {
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
         this.currentPlaylist = playlist;
+        this.trackCounted = false;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
@@ -430,6 +444,7 @@ public class PlaybackContext {
         this.currentTrack = (iterator != null && iterator.hasNext()) ? iterator.next() : null;
         this.currentPlaylist = null;
         this.currentSecond = 0;
+        this.trackCounted = false;
         this.currentState = new PausedState();
     }
 
@@ -518,6 +533,7 @@ public class PlaybackContext {
         if (currentIterator != null && currentIterator.hasNext()) {
             this.currentTrack = currentIterator.next();
             this.currentSecond = 0;
+            this.trackCounted = false;
             if (wasPlaying) {
                 this.currentState = new PlayingState();
                 startPlayback();
@@ -528,6 +544,7 @@ public class PlaybackContext {
         } else {
             this.currentTrack = null;
             this.currentSecond = 0;
+            this.trackCounted = false;
             this.currentState = new PausedState();
             notifyObservers();
         }
