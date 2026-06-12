@@ -279,6 +279,18 @@ public class PlaybackContext {
     }
 
     /**
+     * Imposta il secondo corrente della riproduzione (Seek) e notifica gli observer.
+     *
+     * @param second il nuovo secondo (deve essere compreso tra 0 e la durata della traccia)
+     */
+    public void seekTo(int second) {
+        if (currentTrack == null) return;
+        int target = Math.max(0, Math.min(second, currentTrack.getDuration()));
+        this.currentSecond = target;
+        notifyObservers();
+    }
+
+    /**
      * Resetta lo stato del player, interrompendo la riproduzione e
      * svuotando la lista delle tracce. Notifica gli observer.
      */

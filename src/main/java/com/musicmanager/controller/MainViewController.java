@@ -107,6 +107,22 @@ public class MainViewController implements PlaybackObserver {
                 }
             });
         }
+        if (sliderProgress != null) {
+            sliderProgress.setOnMouseReleased(event -> {
+                if (playbackContext != null && playbackContext.getCurrentTrack() != null) {
+                    double percentage = sliderProgress.getValue();
+                    int targetSecond = (int) (percentage / 100.0 * playbackContext.getCurrentTrack().getDuration());
+                    playbackContext.seekTo(targetSecond);
+                }
+            });
+            sliderProgress.valueProperty().addListener((obs, oldVal, newVal) -> {
+                if ((sliderProgress.isPressed() || sliderProgress.isValueChanging()) 
+                        && playbackContext != null && playbackContext.getCurrentTrack() != null) {
+                    int previewSecond = (int) (newVal.doubleValue() / 100.0 * playbackContext.getCurrentTrack().getDuration());
+                    lblCurrentTime.setText(TimeFormatter.formatMinutesSeconds(previewSecond));
+                }
+            });
+        }
     }
 
     /**
@@ -176,11 +192,13 @@ public class MainViewController implements PlaybackObserver {
                 lblTotalDuration.setText(TimeFormatter.formatMinutesSeconds(track.getDuration()));
                 
                 sliderProgress.setDisable(false);
-                if (track.getDuration() > 0) {
-                    double progress = ((double) time / track.getDuration()) * 100.0;
-                    sliderProgress.setValue(progress);
-                } else {
-                    sliderProgress.setValue(0);
+                if (!sliderProgress.isPressed() && !sliderProgress.isValueChanging()) {
+                    if (track.getDuration() > 0) {
+                        double progress = ((double) time / track.getDuration()) * 100.0;
+                        sliderProgress.setValue(progress);
+                    } else {
+                        sliderProgress.setValue(0);
+                    }
                 }
             }
         });
