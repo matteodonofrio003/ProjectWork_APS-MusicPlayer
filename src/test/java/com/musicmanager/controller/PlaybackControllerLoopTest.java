@@ -207,9 +207,11 @@ public class PlaybackControllerLoopTest {
                 @Override public String getAuthor() { return "Author"; }
                 @Override public int getDuration() { return 100; }
                 @Override public String getGenre() { return "Genre"; }
-                @Override public int getYear() { return 2020; }
+                @Override public int getYear() { return 2023; }
                 @Override public void play() {}
                 @Override public void updateMetadata(String title, String author, int duration, String genre, int year) {}
+                @Override public int getPlayCount() { return 0; }
+                @Override public void incrementPlayCount() {}
             };
             controller.handleLoopSingleTrack(dummyTrack);
 

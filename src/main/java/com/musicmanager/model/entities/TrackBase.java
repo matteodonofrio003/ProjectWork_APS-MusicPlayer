@@ -12,6 +12,7 @@ public abstract class TrackBase implements Track {
     private int duration;
     private String genre;
     private int year;
+    private int playCount = 0;
 
     public TrackBase(String title, String author, int duration, String genre, int year) {
         validateAttributes(title, author, duration, genre, year);
@@ -67,6 +68,16 @@ public abstract class TrackBase implements Track {
     @Override
     public int getYear() {
         return year;
+    }
+
+    @Override
+    public int getPlayCount() {
+        return playCount;
+    }
+
+    @Override
+    public void incrementPlayCount() {
+        this.playCount++;
     }
 
     @Override

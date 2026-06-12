@@ -9,6 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.PlaylistIterator;
 import com.musicmanager.model.entities.SequentialPlaylistIterator;
 import com.musicmanager.model.entities.Track;
@@ -69,6 +70,7 @@ public class PlaybackContext {
     private volatile PlaybackStrategy currentStrategy;
 
     private Track currentTrack;
+    private Playlist currentPlaylist;
 
     /** Secondo corrente della riproduzione (preservato alla pausa). */
     private volatile int currentSecond;
@@ -91,6 +93,7 @@ public class PlaybackContext {
         this.tracks = new ArrayList<>();
         this.currentIterator = null;
         this.currentTrack = null;
+        this.currentPlaylist = null;
         this.currentSecond = 0;
         this.playing = false;
     }
@@ -225,6 +228,11 @@ public class PlaybackContext {
                     if (currentSecond >= track.getDuration()) {
                         logger.info("Riproduzione completata: \"{}\"", track.getTitle());
                         
+                        track.incrementPlayCount();
+                        if (currentPlaylist != null) {
+                            currentPlaylist.incrementPlayCount();
+                        }
+                        
                         if (currentIterator != null && currentIterator.hasNext()) {
                             currentTrack = currentIterator.next();
                             currentSecond = 0;
@@ -287,6 +295,7 @@ public class PlaybackContext {
         this.tracks.clear();
         this.currentIterator = null;
         this.currentTrack = null;
+        this.currentPlaylist = null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
         notifyObservers();
@@ -310,6 +319,7 @@ public class PlaybackContext {
         this.tracks.add(track);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
+        this.currentPlaylist = null;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
@@ -332,6 +342,7 @@ public class PlaybackContext {
         this.tracks.clear();
         this.tracks.addAll(contextTracks);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
+        this.currentPlaylist = null;
 
         Track found = null;
         while (this.currentIterator.hasNext()) {
@@ -358,30 +369,44 @@ public class PlaybackContext {
     }
 
     /**
+     * Carica un contesto basato su una playlist specifica.
+     * 
+     * @param playlist la playlist da caricare
+     * @param startTrack la traccia da cui partire
+     */
+    public void loadContext(Playlist playlist, Track startTrack) {
+        Objects.requireNonNull(playlist, "Il contesto playlist non può essere null");
+        loadContext(playlist.getTracks(), startTrack);
+        this.currentPlaylist = playlist; // Ripristina la playlist poiché loadContext la azzera
+    }
+
+    /**
      * Carica una playlist (lista di tracce) nel contesto di riproduzione.
      *
      * <p>Ferma qualsiasi riproduzione in corso, reimposta il secondo
      * corrente a 0, sostituisce la lista interna con una copia della lista
      * specificata e reimposta lo stato a {@link PausedState}.</p>
      *
-     * @param playlist la lista di tracce da caricare; non deve essere {@code null} né vuota
+     * @param playlist la playlist da caricare; non deve essere {@code null} né vuota
      * @throws NullPointerException     se {@code playlist} è {@code null}
      * @throws IllegalArgumentException se {@code playlist} è vuota
      */
-    public void loadPlaylist(List<Track> playlist) {
+    public void loadPlaylist(Playlist playlist) {
         Objects.requireNonNull(playlist, "La playlist non può essere null");
-        if (playlist.isEmpty()) {
+        List<Track> playlistTracks = playlist.getTracks();
+        if (playlistTracks.isEmpty()) {
             throw new IllegalArgumentException("La playlist non può essere vuota.");
         }
         stopPlayback();
         this.tracks.clear();
-        this.tracks.addAll(playlist);
+        this.tracks.addAll(playlistTracks);
         this.currentIterator = new SequentialPlaylistIterator(this.tracks);
         this.currentTrack = this.currentIterator.hasNext() ? this.currentIterator.next() : null;
+        this.currentPlaylist = playlist;
         installStrategyIterator(); // Reinstalla l'iteratore strategico se una modalità è attiva
         this.currentSecond = 0;
         this.currentState = new PausedState();
-        logger.info("Playlist caricata con {} tracce", playlist.size());
+        logger.info("Playlist caricata con {} tracce", playlistTracks.size());
     }
 
     /**
@@ -399,6 +424,7 @@ public class PlaybackContext {
         stopPlayback();
         this.currentIterator = iterator;
         this.currentTrack = (iterator != null && iterator.hasNext()) ? iterator.next() : null;
+        this.currentPlaylist = null;
         this.currentSecond = 0;
         this.currentState = new PausedState();
     }

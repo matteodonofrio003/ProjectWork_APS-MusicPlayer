@@ -143,8 +143,12 @@ public class Bootstrapper {
                     }
                 } else {
                     if (activePlaylistName != null) {
-                        List<Track> tracks = model.getTracksFromPlaylist(activePlaylistName);
-                        pbCtx.loadContext(tracks, track);
+                        com.musicmanager.model.entities.Playlist playlist = model.getPlaylistByName(activePlaylistName);
+                        if (playlist != null) {
+                            pbCtx.loadContext(playlist, track);
+                        } else {
+                            pbCtx.loadTrack(track);
+                        }
                     } else {
                         pbCtx.loadTrack(track);
                     }
@@ -306,12 +310,12 @@ public class Bootstrapper {
         playlistViewController.displayPlaylistTracks(playlistTracks);
 
         playlistViewController.setPlayPlaylistListener(() -> {
-            List<Track> tracks = model.getTracksFromPlaylist(playlistName);
-            if (tracks != null && !tracks.isEmpty()) {
+            com.musicmanager.model.entities.Playlist playlist = model.getPlaylistByName(playlistName);
+            if (playlist != null && !playlist.getTracks().isEmpty()) {
                 playlistViewController.setIsPlaybackSource(true);
                 catalogViewController.setIsPlaybackSource(false);
                 com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
-                pbCtx.loadPlaylist(tracks);
+                pbCtx.loadPlaylist(playlist);
                 pbCtx.play();
             } else {
                 mainViewController.showError("La playlist è vuota.", "Errore Riproduzione");

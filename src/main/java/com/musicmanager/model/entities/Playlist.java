@@ -6,6 +6,7 @@ import java.util.List;
 public class Playlist implements TrackCollection {
     private final String name;
     private final List<Track> tracks;
+    private int playCount = 0;
 
     public Playlist(String name) {
         if (name == null || name.trim().isEmpty()) {
@@ -17,6 +18,14 @@ public class Playlist implements TrackCollection {
 
     public String getName() {
         return name;
+    }
+
+    public int getPlayCount() {
+        return playCount;
+    }
+
+    public void incrementPlayCount() {
+        this.playCount++;
     }
 
     @Override

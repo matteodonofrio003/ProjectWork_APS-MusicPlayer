@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.ProxyTrack;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.view.observers.PlaybackObserver;
@@ -481,7 +482,10 @@ class PlaybackStateTest {
         @Test
         @DisplayName("loadPlaylist carica le tracce e punta alla prima")
         void loadPlaylist_CaricaTracce() {
-            List<Track> playlist = List.of(sampleTrack, sampleTrack2, sampleTrack3);
+            Playlist playlist = new Playlist("Test Playlist");
+            playlist.addTrack(sampleTrack);
+            playlist.addTrack(sampleTrack2);
+            playlist.addTrack(sampleTrack3);
             context.loadPlaylist(playlist);
 
             assertEquals(3, context.getTracks().size());
@@ -499,7 +503,8 @@ class PlaybackStateTest {
         @Test
         @DisplayName("loadPlaylist con lista vuota → IllegalArgumentException")
         void loadPlaylist_ConListaVuota_LanciaEccezione() {
-            assertThrows(IllegalArgumentException.class, () -> context.loadPlaylist(List.of()));
+            Playlist emptyPlaylist = new Playlist("Empty Playlist");
+            assertThrows(IllegalArgumentException.class, () -> context.loadPlaylist(emptyPlaylist));
         }
     }
 }

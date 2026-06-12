@@ -145,7 +145,17 @@ public class PlaybackEngineTest {
         @Override
         public int getYear() { return 2021; }
         @Override
-        public void play() {}
+        public void play() {
+        }
+        
+        @Override
+        public int getPlayCount() {
+            return 0;
+        }
+        
+        @Override
+        public void incrementPlayCount() {
+        }
         @Override
         public void updateMetadata(String title, String author, int duration, String genre, int year) {}
     }
