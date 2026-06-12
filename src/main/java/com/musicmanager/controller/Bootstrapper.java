@@ -14,6 +14,9 @@ import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.filter_strategies.GenreFilterStrategy;
+import com.musicmanager.model.filter_strategies.TrackFilterStrategy;
+import com.musicmanager.model.filter_strategies.YearFilterStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.view.PlaybackControlsView;
 
@@ -23,6 +26,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -217,6 +221,7 @@ public class Bootstrapper {
         playlistViewController.setLoopTrackListener(track -> playbackController.handleLoopSingleTrack(track));
 
         mainViewController.setCreatePlaylistListener(this::handleCreatePlaylist);
+        mainViewController.setGeneratePlaylistListener(this::handleGeneratePlaylist);
 
         updatePlaylistsDisplay();
 
@@ -296,6 +301,90 @@ public class Bootstrapper {
                 mainViewController.showError(ex.getMessage(), "Errore Creazione Playlist");
             }
         });
+    }
+
+    /**
+     * Handler per la generazione automatica di una playlist.
+     *
+     * <p>Flusso UX: l'utente sceglie il criterio di filtraggio (Genere o Anno)
+     * tramite un {@link ChoiceDialog}, poi inserisce il valore specifico e il
+     * nome della playlist tramite {@link TextInputDialog}.</p>
+     *
+     * <p>Il filtraggio è delegato al pattern Strategy tramite
+     * {@link TrackFilterStrategy} e le sue implementazioni concrete
+     * ({@link GenreFilterStrategy}, {@link YearFilterStrategy}).</p>
+     */
+    private void handleGeneratePlaylist() {
+        // Step 1: scelta del criterio di filtraggio
+        ChoiceDialog<String> criterionDialog = new ChoiceDialog<>("Genere", "Genere", "Anno");
+        criterionDialog.setTitle("Genera Playlist Automatica");
+        criterionDialog.setHeaderText("Seleziona il criterio di filtraggio");
+        criterionDialog.setContentText("Filtra per:");
+
+        Optional<String> criterionResult = criterionDialog.showAndWait();
+        if (criterionResult.isEmpty()) {
+            return; // L'utente ha annullato
+        }
+
+        String criterion = criterionResult.get();
+        TrackFilterStrategy strategy;
+        String playlistName;
+
+        // Step 2: inserimento del valore specifico per il criterio scelto
+        if ("Genere".equals(criterion)) {
+            TextInputDialog genreDialog = new TextInputDialog();
+            genreDialog.setTitle("Genera Playlist per Genere");
+            genreDialog.setHeaderText(null);
+            genreDialog.setContentText("Inserisci il genere musicale:");
+
+            Optional<String> genreResult = genreDialog.showAndWait();
+            if (genreResult.isEmpty() || genreResult.get().trim().isEmpty()) {
+                return;
+            }
+
+            String genreValue = genreResult.get().trim();
+            try {
+                strategy = new GenreFilterStrategy(genreValue);
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Genere");
+                return;
+            }
+            playlistName = "La tua playlist " + genreValue;
+        } else {
+            TextInputDialog yearDialog = new TextInputDialog();
+            yearDialog.setTitle("Genera Playlist per Anno");
+            yearDialog.setHeaderText(null);
+            yearDialog.setContentText("Inserisci l'anno di pubblicazione:");
+
+            Optional<String> yearResult = yearDialog.showAndWait();
+            if (yearResult.isEmpty() || yearResult.get().trim().isEmpty()) {
+                return;
+            }
+
+            int year;
+            try {
+                year = Integer.parseInt(yearResult.get().trim());
+                strategy = new YearFilterStrategy(year);
+            } catch (NumberFormatException ex) {
+                mainViewController.showError(
+                    "L'anno deve essere un valore numerico intero.", "Errore Formato");
+                return;
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Anno");
+                return;
+            }
+            playlistName = "Il meglio del " + year;
+        }
+
+        // Step 3: generazione tramite il Model (Strategy Pattern)
+        try {
+            model.generatePlaylist(playlistName, strategy);
+            updatePlaylistsDisplay();
+            mainViewController.showMessage(
+                "Playlist '" + playlistName + "' generata con successo!", "Successo");
+        } catch (IllegalArgumentException ex) {
+            mainViewController.showError(ex.getMessage(), "Errore Generazione Playlist");
+        }
     }
 
     private void showPlaylistView(String playlistName) {

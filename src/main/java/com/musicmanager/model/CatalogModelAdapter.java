@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.filter_strategies.TrackFilterStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.strategy.SequentialStrategy;
 import com.musicmanager.model.playback.state.PlaybackContext;
@@ -232,5 +233,47 @@ public class CatalogModelAdapter implements ICatalogModel {
             }
         }
         return removed;
+    }
+
+    // =========================================================================
+    // Generazione Automatica Playlist (Strategy Pattern — Filtraggio)
+    // =========================================================================
+
+    /**
+     * Genera automaticamente una playlist filtrando i brani del catalogo
+     * secondo la strategia di selezione fornita.
+     *
+     * <p>Applica il pattern <em>Strategy</em>: il criterio di filtraggio
+     * (genere, anno, ecc.) è incapsulato nell'oggetto {@code strategy},
+     * rendendo il metodo indipendente dal criterio concreto e aperto
+     * all'estensione (principio Open/Closed).</p>
+     *
+     * @param playlistName il nome della nuova playlist
+     * @param strategy     la strategia di filtraggio da applicare
+     * @return la playlist creata e popolata con i brani filtrati
+     * @throws IllegalArgumentException se il nome è duplicato, o se
+     *         nessun brano del catalogo soddisfa il filtro
+     */
+    public Playlist generatePlaylist(String playlistName, TrackFilterStrategy strategy) {
+        Objects.requireNonNull(strategy, "La strategia di filtraggio non può essere null");
+
+        List<Track> filtered = strategy.filter(getAllTracks());
+
+        if (filtered.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Nessun brano nel catalogo corrisponde al criterio di filtraggio selezionato."
+            );
+        }
+
+        // Crea la playlist tramite il PlaylistManager (unicità del nome già garantita)
+        Playlist playlist = playlistManager.createPlaylist(playlistName);
+
+        // Popola la playlist con i brani filtrati (condivisione delle istanze)
+        for (Track track : filtered) {
+            playlist.addTrack(track);
+        }
+
+        logger.info("Playlist \"{}\" generata automaticamente con {} brani", playlistName, filtered.size());
+        return playlist;
     }
 }
