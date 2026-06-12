@@ -527,13 +527,20 @@ public class Bootstrapper {
      * Riallinea la GUI dopo un Undo/Redo. La tabella del catalogo si aggiorna da
      * sé tramite l'Observer del Model; qui vengono riallineate la sidebar delle
      * playlist (per creazioni/eliminazioni annullate o ripristinate), la vista
-     * della playlist attiva (se mostrata e ancora esistente) e lo stato dei
-     * pulsanti.
+     * della playlist attiva e lo stato dei pulsanti. Se la playlist attiva non
+     * esiste più (es. redo della sua eliminazione), si torna alla Home per non
+     * lasciare visibile una vista ormai priva di riscontro nel Model.
      */
     private void refreshAfterCommand() {
         refreshPlaylistsList();
-        if (activePlaylistName != null && model.getPlaylistByName(activePlaylistName) != null) {
-            playlistViewController.displayPlaylistTracks(model.getTracksFromPlaylist(activePlaylistName));
+        if (activePlaylistName != null) {
+            if (model.getPlaylistByName(activePlaylistName) != null) {
+                playlistViewController.displayPlaylistTracks(model.getTracksFromPlaylist(activePlaylistName));
+            } else {
+                activePlaylistName = null;
+                mainViewController.clearActivePlaylist();
+                mainViewController.setView(homeRoot);
+            }
         }
         updateUndoRedoButtons();
     }
