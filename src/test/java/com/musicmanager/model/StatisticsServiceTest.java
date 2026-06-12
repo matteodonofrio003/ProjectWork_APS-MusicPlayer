@@ -113,4 +113,86 @@ public class StatisticsServiceTest {
         assertEquals(1, topPlaylists.size());
         assertEquals("P6", topPlaylists.get(0).getName());
     }
+
+    @Test
+    @DisplayName("Incremento corretto dei contatori (PlayCount)")
+    void testPlayCountIncrement() {
+        adapter.addTrack("Track 1", "Author", 100, "Pop", 2020);
+        Track track = adapter.getAllTracks().get(0);
+        
+        assertEquals(0, track.getPlayCount(), "Il contatore iniziale deve essere 0");
+        
+        track.incrementPlayCount();
+        track.incrementPlayCount();
+        
+        assertEquals(2, track.getPlayCount(), "Il contatore deve riflettere il numero esatto di incrementi");
+    }
+
+    @Test
+    @DisplayName("Stabilità dell'ordinamento a parità di riproduzioni")
+    void testStableSortingWithEqualPlayCounts() {
+        adapter.addTrack("Track A", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track B", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track C", "Author", 100, "Pop", 2020);
+        
+        List<Track> tracks = adapter.getAllTracks();
+        // Impostiamo lo stesso numero di riproduzioni (tutti a 0)
+        // Ma verifichiamo il fallback
+        List<Track> topTracks = statisticsService.getTopTracks();
+        
+        assertEquals(3, topTracks.size());
+        // Poiché lo stream preserva l'ordine di inserimento a parità di valore,
+        // l'ordinamento dovrebbe essere A, B, C.
+        assertEquals("Track A", topTracks.get(0).getTitle());
+        assertEquals("Track B", topTracks.get(1).getTitle());
+        assertEquals("Track C", topTracks.get(2).getTitle());
+        
+        // Se ora tutte le tracce hanno 5 riproduzioni
+        for(Track t : tracks) {
+            for(int i=0; i<5; i++) {
+                t.incrementPlayCount();
+            }
+        }
+        
+        topTracks = statisticsService.getTopTracks();
+        assertEquals(3, topTracks.size());
+        assertEquals("Track A", topTracks.get(0).getTitle());
+        assertEquals("Track B", topTracks.get(1).getTitle());
+        assertEquals("Track C", topTracks.get(2).getTitle());
+    }
+
+    @Test
+    @DisplayName("Gestione della lista con 0 riproduzioni complessive (boundary case)")
+    void testZeroTotalPlayCounts() {
+        adapter.addTrack("Track 1", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track 2", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track 3", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track 4", "Author", 100, "Pop", 2020);
+        adapter.addTrack("Track 5", "Author", 100, "Pop", 2020);
+        
+        // Nessuna traccia ha riproduzioni, quindi threshold = 0.
+        // topTracks ( > 0 ) è vuoto.
+        // fallback ( > 0 ) è vuoto.
+        // Il ritorno finale sono le prime 3 tracce.
+        
+        List<Track> topTracks = statisticsService.getTopTracks();
+        
+        assertEquals(3, topTracks.size(), "Deve restituire comunque 3 tracce per non avere la home vuota");
+        assertEquals("Track 1", topTracks.get(0).getTitle());
+        assertEquals("Track 2", topTracks.get(1).getTitle());
+        assertEquals("Track 3", topTracks.get(2).getTitle());
+        assertEquals(0, topTracks.get(0).getPlayCount());
+        
+        // Test identico per le playlist
+        adapter.createPlaylist("Playlist 1");
+        adapter.createPlaylist("Playlist 2");
+        adapter.createPlaylist("Playlist 3");
+        adapter.createPlaylist("Playlist 4");
+        
+        List<Playlist> topPlaylists = statisticsService.getTopPlaylists();
+        
+        assertEquals(3, topPlaylists.size(), "Deve restituire 3 playlist per non avere la home vuota");
+        assertEquals("Playlist 1", topPlaylists.get(0).getName());
+        assertEquals(0, topPlaylists.get(0).getPlayCount());
+    }
 }
