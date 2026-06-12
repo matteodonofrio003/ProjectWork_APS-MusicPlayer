@@ -1,5 +1,6 @@
 package com.musicmanager.view.observers;
 
+import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
 
 /**
@@ -46,4 +47,13 @@ public interface PlaybackObserver {
      * @param track la traccia appena completata
      */
     default void onTrackCompleted(Track track) {}
+
+    /**
+     * Invocato dal {@link com.musicmanager.model.playback.state.PlaybackContext}
+     * quando viene avviata la riproduzione di una playlist (es. click su "riproduci playlist" o
+     * riproduzione di una specifica traccia appartenente ad essa).
+     *
+     * @param playlist la playlist riprodotta
+     */
+    default void onPlaylistPlayed(Playlist playlist) {}
 }

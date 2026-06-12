@@ -78,12 +78,6 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
         List<Track> allTracks = modelAdapter.getAllTracks();
         int n = allTracks.size();
 
-        if (n < 5) {
-            return allTracks.stream()
-                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                    .collect(Collectors.toList());
-        }
-
         double mean = allTracks.stream()
                 .mapToInt(Track::getPlayCount)
                 .average()
@@ -103,6 +97,14 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
                 .collect(Collectors.toList());
 
         if (topTracks.isEmpty()) {
+            List<Track> fallback = allTracks.stream()
+                    .filter(t -> t.getPlayCount() > 0)
+                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
+                    .limit(3)
+                    .collect(Collectors.toList());
+            if (!fallback.isEmpty()) {
+                return fallback;
+            }
             return allTracks.stream()
                     .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
                     .limit(3)
@@ -128,12 +130,6 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
 
         int n = allPlaylists.size();
 
-        if (n < 5) {
-            return allPlaylists.stream()
-                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
-                    .collect(Collectors.toList());
-        }
-
         double mean = allPlaylists.stream()
                 .mapToInt(Playlist::getPlayCount)
                 .average()
@@ -153,6 +149,14 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
                 .collect(Collectors.toList());
 
         if (topPlaylists.isEmpty()) {
+            List<Playlist> fallback = allPlaylists.stream()
+                    .filter(p -> p.getPlayCount() > 0)
+                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
+                    .limit(3)
+                    .collect(Collectors.toList());
+            if (!fallback.isEmpty()) {
+                return fallback;
+            }
             return allPlaylists.stream()
                     .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
                     .limit(3)
@@ -173,6 +177,12 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
     @Override
     public void onTrackCompleted(Track track) {
         // Una traccia ha completato l'ascolto, i playCount sono cambiati
+        notifyStatisticsObservers();
+    }
+
+    @Override
+    public void onPlaylistPlayed(Playlist playlist) {
+        // Una playlist è stata riprodotta, il suo playCount è aumentato
         notifyStatisticsObservers();
     }
 

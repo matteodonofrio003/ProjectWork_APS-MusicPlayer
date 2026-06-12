@@ -28,8 +28,8 @@ public class StatisticsServiceTest {
     }
 
     @Test
-    @DisplayName("Restituisce tutti gli elementi ordinati se meno di 5 tracce")
-    void testLessThan5Tracks() {
+    @DisplayName("Anche con popolazione ridotta viene applicata la soglia statistica (escludendo tracce deboli)")
+    void testSmallPopulationAppliesThreshold() {
         adapter.addTrack("Track 1", "Author", 100, "Pop", 2020);
         adapter.addTrack("Track 2", "Author", 100, "Pop", 2020);
         adapter.addTrack("Track 3", "Author", 100, "Pop", 2020);
@@ -40,10 +40,10 @@ public class StatisticsServiceTest {
         for(int i=0; i<10; i++) tracks.get(2).incrementPlayCount(); // Track 3: 10
 
         List<Track> topTracks = statisticsService.getTopTracks();
-        assertEquals(3, topTracks.size());
+        // mu = 5.66, sigma = 3.3, threshold = 8.96
+        // Solo la traccia 3 (10) supera la soglia
+        assertEquals(1, topTracks.size());
         assertEquals("Track 3", topTracks.get(0).getTitle());
-        assertEquals("Track 1", topTracks.get(1).getTitle());
-        assertEquals("Track 2", topTracks.get(2).getTitle());
     }
 
     @Test
