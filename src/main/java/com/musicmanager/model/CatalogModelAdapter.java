@@ -287,6 +287,12 @@ public class CatalogModelAdapter implements ICatalogModel {
             throw new IllegalArgumentException("Playlist non trovata: " + playlistName);
         }
         playlist.reorderTrack(fromIndex, toIndex);
+        
+        // Se questa è la playlist in esecuzione, riordiniamo anche la coda strutturale
+        if (playbackContext.getCurrentPlaylist() != null && playbackContext.getCurrentPlaylist().getName().equals(playlistName)) {
+            playbackContext.reorderQueue(fromIndex, toIndex);
+        }
+        
         logger.debug("Riordinamento completato nella playlist: {}", playlistName);
     }
 

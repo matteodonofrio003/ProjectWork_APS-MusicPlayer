@@ -12,12 +12,23 @@ public class SequentialPlaylistIterator implements PlaylistIterator {
     private int position = 0;
 
     /**
-     * Inizializza l'iterator con la lista dei brani.
+     * Inizializza l'iterator con la lista dei brani e un indice di partenza.
+     *
+     * @param tracks Lista dei brani da scorrere
+     * @param startIndex Indice da cui iniziare a scorrere
+     */
+    public SequentialPlaylistIterator(List<Track> tracks, int startIndex) {
+        this.tracks = tracks;
+        this.position = Math.max(0, startIndex);
+    }
+
+    /**
+     * Inizializza l'iterator con la lista dei brani partendo dall'inizio.
      *
      * @param tracks Lista dei brani da scorrere
      */
     public SequentialPlaylistIterator(List<Track> tracks) {
-        this.tracks = tracks;
+        this(tracks, 0);
     }
 
     @Override

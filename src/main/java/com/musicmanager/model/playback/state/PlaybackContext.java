@@ -168,6 +168,15 @@ public class PlaybackContext {
     }
 
     /**
+     * Restituisce la playlist correntemente in riproduzione.
+     *
+     * @return la playlist corrente, o {@code null} se nessuna playlist è caricata
+     */
+    public Playlist getCurrentPlaylist() {
+        return currentPlaylist;
+    }
+
+    /**
      * Avvia o riprende la riproduzione della traccia corrente.
      * L'operazione è delegata allo stato corrente.
      *
@@ -560,5 +569,36 @@ public class PlaybackContext {
             this.currentState = new PausedState();
             notifyObservers();
         }
+    }
+
+    /**
+     * Riordina a caldo la coda strutturale durante la riproduzione, per mantenere
+     * il flusso lineare con la playlist modificata senza lanciare eccezioni o
+     * riavviare la traccia in ascolto.
+     * 
+     * @param fromIndex indice di origine
+     * @param toIndex indice di destinazione
+     */
+    public void reorderQueue(int fromIndex, int toIndex) {
+        if (fromIndex < 0 || fromIndex >= tracks.size() || toIndex < 0 || toIndex >= tracks.size()) {
+            return;
+        }
+        
+        // Riordiniamo internamente la lista clone detenuta dal context
+        Track track = tracks.remove(fromIndex);
+        tracks.add(toIndex, track);
+        
+        // Se c'è una modalità attiva (Shuffle, Loop), reinstalliamo il suo iteratore
+        if (currentStrategy != null) {
+            installStrategyIterator();
+        } else {
+            // Se è attiva la riproduzione sequenziale, ricostruiamo l'iteratore partendo dall'indice corrente + 1
+            // In questo modo il next() restituirà la traccia subito successiva a quella in ascolto,
+            // rispettando il nuovo ordine senza salti o ripetizioni.
+            int currentIndex = getCurrentTrackIndex();
+            this.currentIterator = new com.musicmanager.model.entities.SequentialPlaylistIterator(this.tracks, currentIndex + 1);
+        }
+        
+        notifyObservers();
     }
 }
