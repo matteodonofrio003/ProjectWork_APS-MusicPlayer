@@ -233,6 +233,10 @@ public class PlaybackContext {
                             currentPlaylist.incrementPlayCount();
                         }
                         
+                        for (PlaybackObserver observer : observers) {
+                            observer.onTrackCompleted(track);
+                        }
+                        
                         if (currentIterator != null && currentIterator.hasNext()) {
                             currentTrack = currentIterator.next();
                             currentSecond = 0;

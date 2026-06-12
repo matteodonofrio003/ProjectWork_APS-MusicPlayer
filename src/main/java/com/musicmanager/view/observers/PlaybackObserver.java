@@ -37,4 +37,13 @@ public interface PlaybackObserver {
      *              (0-based)
      */
     void update(Track track, int time);
+
+    /**
+     * Invocato dal {@link com.musicmanager.model.playback.state.PlaybackContext}
+     * quando una traccia completa la sua riproduzione in modo naturale e 
+     * il relativo contatore di ascolti viene incrementato.
+     * 
+     * @param track la traccia appena completata
+     */
+    default void onTrackCompleted(Track track) {}
 }
