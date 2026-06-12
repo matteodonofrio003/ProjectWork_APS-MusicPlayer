@@ -426,6 +426,53 @@ public class CatalogModelAdapterTest {
     }
 
     // =========================================================================
+    // reorderTrackInPlaylist() — US-22
+    // =========================================================================
+
+    @Nested
+    @DisplayName("reorderTrackInPlaylist()")
+    public class ReorderTrackInPlaylistTests {
+
+        private String playlistName;
+
+        @BeforeEach
+        public void setUpPlaylist() {
+            playlistName = "Reorder Playlist";
+            adapter.createPlaylist(playlistName);
+            catalog.addTrack("Track 1", "Author", 200, "Pop", 2020);
+            catalog.addTrack("Track 2", "Author", 200, "Pop", 2020);
+            catalog.addTrack("Track 3", "Author", 200, "Pop", 2020);
+            
+            adapter.addTracksToPlaylist(playlistName, adapter.getAllTracks());
+        }
+
+        @Test
+        @DisplayName("dovrebbe delegare il riordinamento alla playlist corretta")
+        public void reorderTrack_valid_shouldReorderInPlaylist() {
+            adapter.reorderTrackInPlaylist(playlistName, 0, 2);
+
+            List<Track> tracks = adapter.getTracksFromPlaylist(playlistName);
+            assertEquals("Track 2", tracks.get(0).getTitle());
+            assertEquals("Track 3", tracks.get(1).getTitle());
+            assertEquals("Track 1", tracks.get(2).getTitle());
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se playlistName è null")
+        public void reorderTrack_nullPlaylistName_shouldThrow() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.reorderTrackInPlaylist(null, 0, 1));
+        }
+
+        @Test
+        @DisplayName("dovrebbe lanciare IllegalArgumentException se la playlist non esiste")
+        public void reorderTrack_unknownPlaylist_shouldThrow() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.reorderTrackInPlaylist("Inesistente", 0, 1));
+        }
+    }
+
+    // =========================================================================
     // Gestione tag (addTagToTrack / removeTagFromTrack) — US-20 T20.4
     // =========================================================================
 

@@ -110,4 +110,49 @@ public class PlaylistTest {
         assertNotNull(tracks, "getTracks() non dovrebbe ritornare null");
         assertEquals(0, tracks.size(), "La lista delle tracce dovrebbe essere vuota");
     }
+
+    // =========================================================================
+    // reorderTrack()
+    // =========================================================================
+
+    @Test
+    public void testReorderTrack_validIndices() {
+        Playlist playlist = new Playlist("Test Playlist");
+        playlist.addTrack("Song 1", "Artist 1", 240, "Rock", 2020);
+        playlist.addTrack("Song 2", "Artist 2", 240, "Rock", 2020);
+        playlist.addTrack("Song 3", "Artist 3", 240, "Rock", 2020);
+
+        playlist.reorderTrack(0, 2);
+
+        List<Track> tracks = playlist.getTracks();
+        assertEquals("Song 2", tracks.get(0).getTitle());
+        assertEquals("Song 3", tracks.get(1).getTitle());
+        assertEquals("Song 1", tracks.get(2).getTitle());
+    }
+
+    @Test
+    public void testReorderTrack_outOfBoundsIndices() {
+        Playlist playlist = new Playlist("Test Playlist");
+        playlist.addTrack("Song 1", "Artist 1", 240, "Rock", 2020);
+
+        // Se gli indici sono fuori limite, il metodo non dovrebbe lanciare eccezioni ma ignorare l'operazione
+        assertDoesNotThrow(() -> playlist.reorderTrack(-1, 0));
+        assertDoesNotThrow(() -> playlist.reorderTrack(0, 5));
+        
+        List<Track> tracks = playlist.getTracks();
+        assertEquals(1, tracks.size());
+        assertEquals("Song 1", tracks.get(0).getTitle());
+    }
+
+    @Test
+    public void testReorderTrack_singleTrackPlaylist() {
+        Playlist playlist = new Playlist("Test Playlist");
+        playlist.addTrack("Song 1", "Artist 1", 240, "Rock", 2020);
+
+        playlist.reorderTrack(0, 0);
+
+        List<Track> tracks = playlist.getTracks();
+        assertEquals(1, tracks.size());
+        assertEquals("Song 1", tracks.get(0).getTitle());
+    }
 }

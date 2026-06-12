@@ -68,6 +68,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
     private LoopTrackListener loopTrackListener;
     private EditTrackListener editTrackListener;
     private TagToggleListener tagToggleListener;
+    private ReorderTrackListener reorderTrackListener;
     private Runnable playPlaylistListener;
     private Runnable deletePlaylistListener;
     private TableView<Track> playlistTable;
@@ -273,24 +274,87 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
         table.setStyle("-fx-font-size: 11;");
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        table.setRowFactory(tv -> new javafx.scene.control.TableRow<Track>() {
-            @Override
-            protected void updateItem(Track track, boolean empty) {
-                super.updateItem(track, empty);
-                if (track == null || empty) {
-                    setStyle("");
-                } else {
-                    boolean isPlayingHere = isPlaybackSource && playbackContext != null
-                            && playbackContext.getCurrentTrack() != null
-                            && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
-                            && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
-                    if (isPlayingHere) {
-                        setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
-                    } else {
-                        setStyle("");
+        table.setRowFactory(tv -> {
+            javafx.scene.control.TableRow<Track> row = new javafx.scene.control.TableRow<Track>() {
+                @Override
+                protected void updateItem(Track track, boolean empty) {
+                    super.updateItem(track, empty);
+                    applyDefaultStyle(this);
+                }
+            };
+
+            row.setOnDragDetected(event -> {
+                boolean isPaused = playbackContext == null || playbackContext.getState() instanceof com.musicmanager.model.playback.state.PausedState;
+                if (!row.isEmpty() && isPaused) {
+                    Integer index = row.getIndex();
+                    javafx.scene.input.Dragboard db = row.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
+                    db.setDragView(row.snapshot(null, null));
+                    javafx.scene.input.ClipboardContent cc = new javafx.scene.input.ClipboardContent();
+                    cc.putString(String.valueOf(index));
+                    db.setContent(cc);
+                    event.consume();
+                }
+            });
+
+            row.setOnDragOver(event -> {
+                javafx.scene.input.Dragboard db = event.getDragboard();
+                if (db.hasString()) {
+                    int sourceIndex = Integer.parseInt(db.getString());
+                    if (row.getIndex() != sourceIndex) {
+                        event.acceptTransferModes(javafx.scene.input.TransferMode.MOVE);
+                        applyDefaultStyle(row);
+                        if (!row.isEmpty()) {
+                            double y = event.getY();
+                            if (y < row.getHeight() / 2) {
+                                row.setStyle(row.getStyle() + "; -fx-border-color: #e67e22; -fx-border-width: 2 0 0 0;");
+                            } else {
+                                row.setStyle(row.getStyle() + "; -fx-border-color: #e67e22; -fx-border-width: 0 0 2 0;");
+                            }
+                        }
+                        event.consume();
                     }
                 }
-            }
+            });
+
+            row.setOnDragExited(event -> {
+                applyDefaultStyle(row);
+                event.consume();
+            });
+
+            row.setOnDragDropped(event -> {
+                javafx.scene.input.Dragboard db = event.getDragboard();
+                if (db.hasString()) {
+                    int draggedIndex = Integer.parseInt(db.getString());
+                    int dropIndex;
+
+                    if (row.isEmpty()) {
+                        dropIndex = table.getItems().size();
+                    } else {
+                        double y = event.getY();
+                        if (y < row.getHeight() / 2) {
+                            dropIndex = row.getIndex();
+                        } else {
+                            dropIndex = row.getIndex() + 1;
+                        }
+                    }
+
+                    if (draggedIndex < dropIndex) {
+                        dropIndex--; 
+                    }
+
+                    if (draggedIndex != dropIndex) {
+                        if (reorderTrackListener != null) {
+                            reorderTrackListener.onReorderTrack(draggedIndex, dropIndex);
+                        }
+                    }
+
+                    event.setDropCompleted(true);
+                    table.getSelectionModel().select(dropIndex);
+                    event.consume();
+                }
+            });
+
+            return row;
         });
 
         // Colonna Play
@@ -598,6 +662,29 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
     }
 
     /**
+     * Applica lo stile di default a una riga della tabella (Playlist),
+     * ripristinando l'evidenziazione se la traccia è in riproduzione.
+     *
+     * @param row la riga della tabella
+     */
+    private void applyDefaultStyle(javafx.scene.control.TableRow<Track> row) {
+        Track track = row.getItem();
+        if (track == null || row.isEmpty()) {
+            row.setStyle("");
+        } else {
+            boolean isPlayingHere = isPlaybackSource && playbackContext != null
+                    && playbackContext.getCurrentTrack() != null
+                    && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
+                    && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
+            if (isPlayingHere) {
+                row.setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
+            } else {
+                row.setStyle("");
+            }
+        }
+    }
+
+    /**
      * Interfaccia per il listener di aggiunta tracce.
      */
     public interface AddTracksListener {
@@ -609,6 +696,13 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
      */
     public interface RemoveTrackListener {
         void onRemoveTrack(Track track);
+    }
+
+    /**
+     * Interfaccia per il listener di riordinamento traccia.
+     */
+    public interface ReorderTrackListener {
+        void onReorderTrack(int fromIndex, int toIndex);
     }
 
     /**
@@ -692,6 +786,15 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
      */
     public void setEditTrackListener(EditTrackListener listener) {
         this.editTrackListener = listener;
+    }
+
+    /**
+     * Registra il listener per il riordinamento di una traccia (drag and drop).
+     *
+     * @param listener il listener
+     */
+    public void setReorderTrackListener(ReorderTrackListener listener) {
+        this.reorderTrackListener = listener;
     }
 
     /**

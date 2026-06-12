@@ -567,6 +567,15 @@ public class Bootstrapper {
 
         playlistViewController.setDeletePlaylistListener(() -> handleDeletePlaylist(playlistName));
 
+        playlistViewController.setReorderTrackListener((fromIndex, toIndex) -> {
+            try {
+                model.reorderTrackInPlaylist(playlistName, fromIndex, toIndex);
+                showPlaylistView(playlistName);
+            } catch (IllegalArgumentException ex) {
+                mainViewController.showError(ex.getMessage(), "Errore Riordinamento");
+            }
+        });
+
         mainViewController.setView(playlistRoot);
     }
 
