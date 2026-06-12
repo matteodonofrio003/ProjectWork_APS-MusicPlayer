@@ -14,7 +14,9 @@ import com.musicmanager.model.CatalogModelAdapter;
 import com.musicmanager.model.PlaylistManager;
 import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Track;
+import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.model.filter_strategies.GenreFilterStrategy;
+import com.musicmanager.model.filter_strategies.TagFilterStrategy;
 import com.musicmanager.model.filter_strategies.TrackFilterStrategy;
 import com.musicmanager.model.filter_strategies.YearFilterStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
@@ -193,6 +195,10 @@ public class Bootstrapper {
                 model.removeTagFromTrack(track, tag);
             }
         });
+
+        // Handler "Crea da Tag" (US-21 T21.2): la View notifica solo il tag scelto;
+        // il Controller chiede il nome e delega la generazione al Model.
+        catalogViewController.addGenerateFromTagListener(this::handleGenerateFromTag);
 
         seedDemoData();
 
@@ -393,6 +399,54 @@ public class Bootstrapper {
         // Step 3: generazione tramite il Model (Strategy Pattern)
         try {
             model.generatePlaylist(playlistName, strategy);
+            updatePlaylistsDisplay();
+            mainViewController.showMessage(
+                "Playlist '" + playlistName + "' generata con successo!", "Successo");
+        } catch (IllegalArgumentException ex) {
+            mainViewController.showError(ex.getMessage(), "Errore Generazione Playlist");
+        }
+    }
+
+    /**
+     * Handler dell'azione "Crea da Tag" (US-21): genera una playlist con tutti
+     * i brani marcati con il {@link VisualTag} indicato.
+     *
+     * <p>Flusso: chiede il nome (pre-compilato con un default sensato) tramite
+     * {@link TextInputDialog}, istanzia una {@link TagFilterStrategy} e delega
+     * la generazione al motore unico {@code model.generatePlaylist(...)},
+     * riusando lo stesso percorso di {@link #handleGeneratePlaylist()} (DRY).
+     * Gestisce l'annullamento del dialog e gli errori di generazione (nome
+     * duplicato o nessun brano col tag). L'aggiornamento della sidebar avviene
+     * tramite la stessa infrastruttura usata dagli altri handler di playlist
+     * ({@link #updatePlaylistsDisplay()}).</p>
+     *
+     * @param tag il tag scelto come criterio; se {@code null} l'azione è ignorata
+     */
+    private void handleGenerateFromTag(VisualTag tag) {
+        if (tag == null) {
+            return; // Validazione difensiva: nessun criterio, nessuna azione
+        }
+
+        // A) Nome della playlist: lo chiediamo all'utente con un default sensato
+        TextInputDialog dialog = new TextInputDialog("Playlist " + tag.name());
+        dialog.setTitle("Crea Playlist da Tag");
+        dialog.setHeaderText(null);
+        dialog.setContentText("Nome della nuova playlist:");
+
+        Optional<String> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+            return; // L'utente ha annullato il dialog
+        }
+        String playlistName = result.get().trim();
+        if (playlistName.isEmpty()) {
+            return; // Nome vuoto: non si genera nulla
+        }
+
+        // B) + C) Strategia di filtraggio per tag e generazione tramite il Model
+        TrackFilterStrategy strategy = new TagFilterStrategy(tag);
+        try {
+            model.generatePlaylist(playlistName, strategy);
+            // D) Refresh della sidebar via l'infrastruttura esistente
             updatePlaylistsDisplay();
             mainViewController.showMessage(
                 "Playlist '" + playlistName + "' generata con successo!", "Successo");

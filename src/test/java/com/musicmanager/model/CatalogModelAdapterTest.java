@@ -24,9 +24,11 @@ import static org.mockito.Mockito.verify;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.musicmanager.model.entities.Catalog;
+import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.ProxyTrack;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.entities.VisualTag;
+import com.musicmanager.model.filter_strategies.TagFilterStrategy;
 
 /**
  * Test suite per {@link CatalogModelAdapter}.
@@ -517,6 +519,65 @@ public class CatalogModelAdapterTest {
         public void givenNullTag_whenAddTagToTrack_thenThrowsIllegalArgumentException() {
             // Act + Assert
             assertThrows(IllegalArgumentException.class, () -> adapter.addTagToTrack(track, null));
+        }
+    }
+
+    // =========================================================================
+    // generatePlaylist() con TagFilterStrategy — US-21 T21.3
+    // =========================================================================
+
+    @Nested
+    @DisplayName("generatePlaylist() con TagFilterStrategy")
+    public class GeneratePlaylistByTagTests {
+
+        @BeforeEach
+        public void setUpCatalog() {
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+        }
+
+        @Test
+        @DisplayName("genera una playlist con i soli brani che possiedono il tag target")
+        public void givenTracksWithTag_whenGenerateByTag_thenPlaylistContainsOnlyTaggedTracks() {
+            // Arrange: solo la prima traccia viene marcata come FAVORITE
+            Track favorite = adapter.getAllTracks().get(0);
+            adapter.addTagToTrack(favorite, VisualTag.FAVORITE);
+
+            // Act
+            Playlist generated = adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+
+            // Assert
+            assertEquals(1, generated.getTracks().size());
+            assertEquals("Bohemian Rhapsody", generated.getTracks().get(0).getTitle());
+        }
+
+        @Test
+        @DisplayName("TAG MULTIPLI: un brano con FAVORITE+EXPLICIT è incluso filtrando per uno qualunque dei due")
+        public void givenTrackWithMultipleTags_whenGenerateByEitherTag_thenTrackIsIncluded() {
+            // Arrange: la prima traccia possiede due tag
+            Track multiTag = adapter.getAllTracks().get(0);
+            adapter.addTagToTrack(multiTag, VisualTag.FAVORITE);
+            adapter.addTagToTrack(multiTag, VisualTag.EXPLICIT);
+
+            // Act
+            Playlist byFavorite = adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+            Playlist byExplicit = adapter.generatePlaylist("Espliciti", new TagFilterStrategy(VisualTag.EXPLICIT));
+
+            // Assert
+            assertTrue(byFavorite.getTracks().contains(multiTag), "Deve comparire filtrando per FAVORITE");
+            assertTrue(byExplicit.getTracks().contains(multiTag), "Deve comparire filtrando per EXPLICIT");
+        }
+
+        @Test
+        @DisplayName("BOUNDARY - tag non assegnato: nessun brano ha il tag → IllegalArgumentException e nessuna playlist creata")
+        public void givenNoTrackWithTag_whenGenerateByTag_thenThrowsAndDoesNotCreatePlaylist() {
+            // Arrange: nessuna traccia possiede il tag NEW_RELEASE
+
+            // Act + Assert
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.generatePlaylist("Novità", new TagFilterStrategy(VisualTag.NEW_RELEASE)));
+            assertNull(adapter.getPlaylistByName("Novità"),
+                    "Una generazione fallita non deve lasciare playlist orfane");
         }
     }
 

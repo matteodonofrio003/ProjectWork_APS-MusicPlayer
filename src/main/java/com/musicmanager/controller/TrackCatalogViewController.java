@@ -21,6 +21,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -75,6 +78,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
     private LoopTrackListener loopTrackListener;
     private EditTrackListener editTrackListener;
     private TagToggleListener tagToggleListener;
+    private GenerateFromTagListener generateFromTagListener;
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private boolean isPlaybackSource = false;
 
@@ -547,6 +551,24 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
             });
             menu.getItems().add(item);
         }
+
+        // Azione "Crea da Tag" (US-21 T21.2): sottomenu che, per ciascun
+        // VisualTag, richiede al Controller la generazione di una playlist.
+        // La View si limita a notificare l'evento (Passive View): non istanzia
+        // strategie né accede al Model.
+        Menu generateMenu = new Menu("🎵  Genera playlist dal tag");
+        for (VisualTag tag : VisualTag.values()) {
+            MenuItem generateItem = new MenuItem(tagLabel(tag));
+            generateItem.setOnAction(event -> {
+                if (generateFromTagListener != null) {
+                    generateFromTagListener.onGenerateFromTag(tag);
+                }
+            });
+            generateMenu.getItems().add(generateItem);
+        }
+        menu.getItems().add(new SeparatorMenuItem());
+        menu.getItems().add(generateMenu);
+
         menu.show(anchor, javafx.geometry.Side.BOTTOM, 0, 0);
     }
 
@@ -612,6 +634,18 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
      */
     public void addTagToggleListener(TagToggleListener listener) {
         this.tagToggleListener = listener;
+    }
+
+    /**
+     * Registra il listener invocato quando l'utente richiede la generazione di
+     * una playlist a partire da un {@link VisualTag} (voce "Genera playlist dal
+     * tag" del menu contestuale). Punto d'aggancio per il Controller
+     * (pattern Passive View): la View non istanzia strategie né accede al Model.
+     *
+     * @param listener il listener del controller
+     */
+    public void addGenerateFromTagListener(GenerateFromTagListener listener) {
+        this.generateFromTagListener = listener;
     }
 
     /**
@@ -700,6 +734,24 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
          *                 {@code false} se va rimosso (check disattivato)
          */
         void onTagToggle(Track track, VisualTag tag, boolean selected);
+    }
+
+    /**
+     * Listener per l'azione "Crea da Tag": richiesta di generare una nuova
+     * playlist contenente tutti i brani marcati con un determinato
+     * {@link VisualTag}.
+     *
+     * <p>Canale View → Controller: la View notifica solo il tag scelto; sarà il
+     * Controller a chiedere il nome, istanziare la strategia di filtraggio e
+     * invocare il Model.</p>
+     */
+    public interface GenerateFromTagListener {
+        /**
+         * Notifica la richiesta di generare una playlist dal tag indicato.
+         *
+         * @param tag il tag visivo da usare come criterio di generazione
+         */
+        void onGenerateFromTag(VisualTag tag);
     }
 
     /**
