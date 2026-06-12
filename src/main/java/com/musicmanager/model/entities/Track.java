@@ -26,6 +26,8 @@ public interface Track {
     String getGenre();
     int getYear();
     void play();
+    int getPlayCount();
+    void incrementPlayCount();
 
     /**
      * Restituisce i {@link VisualTag} associati alla traccia in sola lettura.

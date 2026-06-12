@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.musicmanager.controller.HomeViewController">
     
     <!-- TOP: Titolo della sezione -->
     <top>
@@ -30,10 +30,8 @@
                 <Label text="🎵 BRANI PIÙ RIPRODOTTI" 
                        style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
                 <Label text="Scopri i tuoi brani preferiti" 
-                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 0 0;" />
-                <Label text="(Sezione in sviluppo)" 
-                       style="-fx-font-size: 11; -fx-text-fill: #999; -fx-padding: 5 0 0 0;" />
-                <HBox prefHeight="80.0" style="-fx-alignment: center; -fx-padding: 20;" />
+                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 10 0;" />
+                <javafx.scene.control.ListView fx:id="topTracksListView" prefHeight="200.0" prefWidth="300.0" />
             </VBox>
             
             <!-- Scheda 2: Playlist più riprodotte -->
@@ -44,10 +42,8 @@
                 <Label text="📋 PLAYLIST PIÙ RIPRODOTTE" 
                        style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
                 <Label text="Le tue playlist preferite" 
-                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 0 0;" />
-                <Label text="(Sezione in sviluppo)" 
-                       style="-fx-font-size: 11; -fx-text-fill: #999; -fx-padding: 5 0 0 0;" />
-                <HBox prefHeight="80.0" style="-fx-alignment: center; -fx-padding: 20;" />
+                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 10 0;" />
+                <javafx.scene.control.ListView fx:id="topPlaylistsListView" prefHeight="200.0" prefWidth="300.0" />
             </VBox>
             
         </HBox>

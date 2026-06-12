@@ -31,6 +31,7 @@ public class CatalogModelAdapter implements ICatalogModel {
     private final PlaylistManager playlistManager;
     private final PlaybackContext playbackContext = new PlaybackContext();
     private final PlaybackEngine playbackEngine;
+    private final StatisticsService statisticsService;
 
     /**
      * Costruttore aggiornato: accetta il PlaylistManager centralizzato dal Bootstrapper.
@@ -39,6 +40,7 @@ public class CatalogModelAdapter implements ICatalogModel {
         this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
         this.playlistManager = Objects.requireNonNull(playlistManager, "playlistManager must not be null");
         this.playbackEngine = new PlaybackEngine(new SequentialStrategy());
+        this.statisticsService = new StatisticsService(this);
     }
 
     /**
@@ -48,6 +50,15 @@ public class CatalogModelAdapter implements ICatalogModel {
      */
     public PlaybackContext getPlaybackContext() {
         return playbackContext;
+    }
+
+    /**
+     * Restituisce il servizio di statistiche.
+     *
+     * @return il servizio di statistiche
+     */
+    public StatisticsService getStatisticsService() {
+        return statisticsService;
     }
 
     /**

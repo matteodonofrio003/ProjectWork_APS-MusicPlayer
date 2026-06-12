@@ -31,6 +31,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
+import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -49,6 +50,7 @@ public class Bootstrapper {
     private MainViewController mainViewController;
     private TrackCatalogViewController catalogViewController;
     private PlaylistViewController playlistViewController;
+    private HomeViewController homeViewController;
     
     // Radici memorizzate per evitare ricaricamenti FXML distruttivi
     private Parent catalogRoot;
@@ -86,6 +88,7 @@ public class Bootstrapper {
         // 4. Carica in cache HomeView
         FXMLLoader homeLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/HomeView.fxml"));
         homeRoot = homeLoader.load();
+        homeViewController = homeLoader.getController();
 
         // 5. Carica in cache AddTrackView
         FXMLLoader addTrackLoader = new FXMLLoader(getClass().getResource("/com/musicmanager/view/AddTrackView.fxml"));
@@ -153,8 +156,12 @@ public class Bootstrapper {
                     }
                 } else {
                     if (activePlaylistName != null) {
-                        List<Track> tracks = model.getTracksFromPlaylist(activePlaylistName);
-                        pbCtx.loadContext(tracks, track);
+                        com.musicmanager.model.entities.Playlist playlist = model.getPlaylistByName(activePlaylistName);
+                        if (playlist != null) {
+                            pbCtx.loadContext(playlist, track);
+                        } else {
+                            pbCtx.loadTrack(track);
+                        }
                     } else {
                         pbCtx.loadTrack(track);
                     }
@@ -198,9 +205,35 @@ public class Bootstrapper {
 
         seedDemoData();
 
+        // Logica di aggiornamento Home Page
+        Runnable updateHomeData = () -> {
+            List<Track> topTracks = model.getStatisticsService().getTopTracks();
+            List<com.musicmanager.model.entities.Playlist> topPlaylists = model.getStatisticsService().getTopPlaylists();
+
+            List<String> topTracksStr = topTracks.stream()
+                .map(t -> t.getTitle() + " - " + t.getAuthor() + " (" + t.getPlayCount() + " ascolti)")
+                .collect(Collectors.toList());
+
+            List<String> topPlaylistsStr = topPlaylists.stream()
+                .map(p -> p.getName() + " (" + p.getPlayCount() + " ascolti)")
+                .collect(Collectors.toList());
+
+            homeViewController.updateTopTracks(topTracksStr);
+            homeViewController.updateTopPlaylists(topPlaylistsStr);
+        };
+
+        // Registra l'observer per ricaricare la Home (silenziosamente) se i dati cambiano
+        model.getStatisticsService().addObserver(() -> Platform.runLater(updateHomeData));
+
+        Runnable showHome = () -> {
+            mainViewController.clearActivePlaylist();
+            updateHomeData.run();
+            mainViewController.setView(homeRoot);
+        };
+
         // Collega i pulsanti della Sidebar
         mainViewController.setNavigationListeners(
-            () -> { mainViewController.clearActivePlaylist(); mainViewController.setView(homeRoot); },
+            showHome,
             () -> { mainViewController.clearActivePlaylist(); showCatalogView(); }
         );
 
@@ -242,7 +275,7 @@ public class Bootstrapper {
         updatePlaylistsDisplay();
 
         // Mostra la Home all'avvio
-        mainViewController.setView(homeRoot);
+        showHome.run();
 
         Scene scene = new Scene(mainRoot, 900, 700);
         primaryStage.setTitle("Music Playlist Manager");
@@ -503,12 +536,12 @@ public class Bootstrapper {
         playlistViewController.displayPlaylistTracks(playlistTracks);
 
         playlistViewController.setPlayPlaylistListener(() -> {
-            List<Track> tracks = model.getTracksFromPlaylist(playlistName);
-            if (tracks != null && !tracks.isEmpty()) {
+            com.musicmanager.model.entities.Playlist playlist = model.getPlaylistByName(playlistName);
+            if (playlist != null && !playlist.getTracks().isEmpty()) {
                 playlistViewController.setIsPlaybackSource(true);
                 catalogViewController.setIsPlaybackSource(false);
                 com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
-                pbCtx.loadPlaylist(tracks);
+                pbCtx.loadPlaylist(playlist);
                 pbCtx.play();
             } else {
                 mainViewController.showError("La playlist è vuota.", "Errore Riproduzione");

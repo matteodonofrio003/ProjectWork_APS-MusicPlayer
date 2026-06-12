@@ -207,13 +207,16 @@ public class PlaybackControllerLoopTest {
                 @Override public String getAuthor() { return "Author"; }
                 @Override public int getDuration() { return 100; }
                 @Override public String getGenre() { return "Genre"; }
-                @Override public int getYear() { return 2020; }
+                @Override public int getYear() { return 2023; }
                 @Override public void play() {}
                 @Override public void updateMetadata(String title, String author, int duration, String genre, int year) {}
                 // Stub minimali del contratto VisualTag (US-20): non rilevanti per questo test.
                 @Override public java.util.Set<com.musicmanager.model.entities.VisualTag> getTags() { return java.util.Collections.emptySet(); }
                 @Override public boolean addTag(com.musicmanager.model.entities.VisualTag tag) { return false; }
                 @Override public boolean removeTag(com.musicmanager.model.entities.VisualTag tag) { return false; }
+                // Stub del contratto playCount (Luigi2): non rilevante per questo test.
+                @Override public int getPlayCount() { return 0; }
+                @Override public void incrementPlayCount() {}
             };
             controller.handleLoopSingleTrack(dummyTrack);
 

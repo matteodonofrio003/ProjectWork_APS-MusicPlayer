@@ -15,6 +15,7 @@ public abstract class TrackBase implements Track {
     private int duration;
     private String genre;
     private int year;
+    private int playCount = 0;
 
     /**
      * Insieme dei tag visivi associati alla traccia.
@@ -138,6 +139,16 @@ public abstract class TrackBase implements Track {
             throw new IllegalArgumentException("Il tag da rimuovere non può essere null");
         }
         return tags.remove(tag);
+    }
+
+    @Override
+    public int getPlayCount() {
+        return playCount;
+    }
+
+    @Override
+    public void incrementPlayCount() {
+        this.playCount++;
     }
 
     @Override
