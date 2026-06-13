@@ -13,6 +13,7 @@ import com.musicmanager.command.AddPlaylistCommand;
 import com.musicmanager.command.AddTrackCommand;
 import com.musicmanager.command.Command;
 import com.musicmanager.command.CommandManager;
+import com.musicmanager.command.GeneratePlaylistCommand;
 import com.musicmanager.command.RemovePlaylistCommand;
 import com.musicmanager.command.RemoveTrackCommand;
 import com.musicmanager.model.CatalogModelAdapter;
@@ -498,9 +499,10 @@ public class Bootstrapper {
             playlistName = "Playlist " + tag.name();
         }
 
-        // Step 3: generazione tramite il Model (Strategy Pattern)
+        // Step 3: generazione tramite il Model (Strategy Pattern), incapsulata in
+        // un comando così da essere annullabile/ripristinabile (US-16).
         try {
-            model.generatePlaylist(playlistName, strategy);
+            executeTracked(new GeneratePlaylistCommand(model, playlistName, strategy));
             updatePlaylistsDisplay();
             mainViewController.showMessage(
                 "Playlist '" + playlistName + "' generata con successo!", "Successo");
@@ -545,10 +547,11 @@ public class Bootstrapper {
             return; // Nome vuoto: non si genera nulla
         }
 
-        // B) + C) Strategia di filtraggio per tag e generazione tramite il Model
+        // B) + C) Strategia di filtraggio per tag e generazione tramite il Model,
+        // incapsulata in un comando così da essere annullabile/ripristinabile (US-16).
         TrackFilterStrategy strategy = new TagFilterStrategy(tag);
         try {
-            model.generatePlaylist(playlistName, strategy);
+            executeTracked(new GeneratePlaylistCommand(model, playlistName, strategy));
             // D) Refresh della sidebar via l'infrastruttura esistente
             updatePlaylistsDisplay();
             mainViewController.showMessage(
