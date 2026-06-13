@@ -89,6 +89,7 @@ public class MainViewController implements PlaybackObserver {
     private com.musicmanager.model.playback.state.PlaybackContext playbackContext;
     private Runnable onPlayPauseClick;
     private Runnable onSkipClick;
+    private String stylesheetUrl;
 
     @FXML
     public void initialize() {
@@ -181,10 +182,10 @@ public class MainViewController implements PlaybackObserver {
                     isPlaying = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
                 }
                 btnPlayPause.setText(isPlaying ? "⏸" : "▶");
-                btnPlayPause.setStyle(isPlaying ? 
-                    "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #e67e22; -fx-text-fill: white; -fx-cursor: hand;" : 
-                    "-fx-font-size: 14; -fx-min-width: 36; -fx-min-height: 36; -fx-background-radius: 18; -fx-background-color: #3d5a99; -fx-text-fill: white; -fx-cursor: hand;"
-                );
+                btnPlayPause.getStyleClass().remove("playing");
+                if (isPlaying) {
+                    btnPlayPause.getStyleClass().add("playing");
+                }
                 
                 if (btnSkip != null) btnSkip.setDisable(false);
                 
@@ -298,15 +299,15 @@ public class MainViewController implements PlaybackObserver {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
+                    getStyleClass().remove("active-playlist");
                     if (empty || item == null) {
                         setText(null);
-                        setStyle("");
                     } else {
                         setText(item);
                         if (item.equals(activePlaylistName)) {
-                            setStyle("-fx-background-color: #3d5a99; -fx-text-fill: white; -fx-font-weight: bold;");
-                        } else {
-                            setStyle("");
+                            if (!getStyleClass().contains("active-playlist")) {
+                                getStyleClass().add("active-playlist");
+                            }
                         }
                     }
                 }
@@ -355,6 +356,9 @@ public class MainViewController implements PlaybackObserver {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        if (stylesheetUrl != null) {
+            alert.getDialogPane().getStylesheets().add(stylesheetUrl);
+        }
         alert.showAndWait();
     }
 
@@ -363,7 +367,20 @@ public class MainViewController implements PlaybackObserver {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        if (stylesheetUrl != null) {
+            alert.getDialogPane().getStylesheets().add(stylesheetUrl);
+        }
         alert.showAndWait();
+    }
+
+    /**
+     * Imposta l'URL del foglio di stile da applicare ai dialog (Alert)
+     * mostrati da questa view, così che seguano la palette dell'applicazione.
+     *
+     * @param url l'URL esterno del foglio di stile
+     */
+    public void setStylesheetUrl(String url) {
+        this.stylesheetUrl = url;
     }
 
     public interface SubmitTrackListener { void onSubmit(); }

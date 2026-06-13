@@ -1,0 +1,447 @@
+/* =====================================================================
+   Music Playlist Manager — Tema grafico centrale
+   ---------------------------------------------------------------------
+   PALETTE
+     Sfondo            Gunmetal     #414244
+     Testo base        Porcelain    #F8F6F0
+     Accento 1 (rose)  Blush Rose   #CC5A72   (testo interno: Gunmetal)
+     Accento 2 (teal)  Ocean Mist   #15B097   (testo interno: Gunmetal)
+     Bordi / secondari Charcoal     #5A5C5E
+
+   FONT
+     Testi base    Segoe UI       13px
+     Testi effetto Segoe UI Black 15px
+   ===================================================================== */
+
+/* ---------- Token di colore riusabili (looked-up colors) ---------- */
+.root {
+    -bg-base:        #414244; /* Gunmetal — sfondo applicazione        */
+    -surface:        #494A4C; /* superficie elevata (card, sidebar...) */
+    -surface-2:      #45464800;/* trasparente per zone neutre          */
+    -border:         #5A5C5E; /* Charcoal — bordi e divisori           */
+    -text:           #F8F6F0; /* Porcelain — testo base                */
+    -text-secondary: #BFBDB8; /* Porcelain attenuato — testi secondari */
+    -accent-rose:    #CC5A72; /* Blush Rose                            */
+    -accent-teal:    #15B097; /* Ocean Mist                            */
+    -on-accent:      #414244; /* Gunmetal — testo dentro gli accenti   */
+    -playing:        #1E5A52; /* tinta teal scura — riga in play       */
+
+    -fx-background-color: -bg-base;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-text-fill: -text;
+    -fx-focus-color: -accent-teal;
+    -fx-faint-focus-color: transparent;
+}
+
+/* ---------- Testo ---------- */
+.label {
+    -fx-text-fill: -text;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+}
+
+/* Testo "d'effetto": titoli, intestazioni, etichette enfatizzate */
+.effect-text,
+.title-xl,
+.title-lg,
+.section-title,
+.card-title {
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-text-fill: -text;
+}
+
+/* Varianti dimensionali dei titoli (restano nello stile "effetto") */
+.title-xl  { -fx-font-size: 15px; }
+.title-lg  { -fx-font-size: 15px; }
+
+.text-secondary {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 13px;
+}
+
+/* ---------- Superfici / contenitori ---------- */
+.sidebar {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-width: 0 1 0 0;
+}
+
+.content-pane {
+    -fx-background-color: -bg-base;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+}
+
+.top-bar {
+    -fx-border-color: -border;
+    -fx-border-width: 0 0 1 0;
+}
+
+.top-bar-sm {
+    -fx-border-color: -border;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10;
+    -fx-alignment: center-left;
+}
+
+.card {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.player-bar {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 20 12 20;
+    -fx-alignment: center;
+}
+
+/* ---------- Bottoni: stile base (secondari) ---------- */
+.button {
+    -fx-background-color: -border;          /* Charcoal */
+    -fx-text-fill: -text;                   /* Porcelain */
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+.button:hover  { -fx-background-color: derive(-border, 12%); }
+.button:armed  { -fx-background-color: derive(-border, -8%); }
+
+/* Bottoni di navigazione nella sidebar */
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text;
+    -fx-font-size: 13px;
+    -fx-padding: 10;
+    -fx-alignment: center-left;
+    -fx-background-radius: 6;
+}
+.nav-button:hover { -fx-background-color: derive(-surface, 14%); }
+
+/* Bottone "azione positiva" (play, conferma, genera) — Ocean Mist */
+.btn-primary {
+    -fx-background-color: -accent-teal;
+    -fx-text-fill: -on-accent;              /* Gunmetal */
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+    -fx-padding: 8;
+}
+.btn-primary:hover { -fx-background-color: derive(-accent-teal, -10%); }
+.btn-primary:armed { -fx-background-color: derive(-accent-teal, -18%); }
+
+/* Bottone "azione di attenzione/distruttiva" — Blush Rose */
+.btn-accent {
+    -fx-background-color: -accent-rose;
+    -fx-text-fill: -on-accent;              /* Gunmetal */
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+    -fx-padding: 8;
+}
+.btn-accent:hover { -fx-background-color: derive(-accent-rose, -10%); }
+.btn-accent:armed { -fx-background-color: derive(-accent-rose, -18%); }
+
+/* Variante testuale (link-like) per "+ Crea playlist" */
+.btn-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: -accent-teal;
+    -fx-padding: 10;
+    -fx-alignment: center-left;
+}
+.btn-link:hover { -fx-background-color: derive(-surface, 14%); }
+
+/* ---------- Player: bottoni circolari play/skip (36px) ---------- */
+.player-control {
+    -fx-font-size: 14px;
+    -fx-min-width: 36; -fx-min-height: 36;
+    -fx-max-width: 36; -fx-max-height: 36;
+    -fx-background-radius: 18;
+    -fx-background-color: -accent-teal;
+    -fx-text-fill: -on-accent;
+    -fx-cursor: hand;
+}
+.player-control:hover { -fx-background-color: derive(-accent-teal, -10%); }
+/* stato "in riproduzione" del play/pausa principale */
+.player-control.playing            { -fx-background-color: -accent-rose; -fx-text-fill: -text; }
+.player-control.playing:hover      { -fx-background-color: derive(-accent-rose, -10%); }
+
+/* ---------- Bottoni icona circolari nelle tabelle ---------- */
+.icon-btn {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-padding: 0;
+    -fx-min-width: 26; -fx-max-width: 26;
+    -fx-min-height: 26; -fx-max-height: 26;
+    -fx-background-radius: 999;
+    -fx-cursor: hand;
+}
+.icon-btn-sm {
+    -fx-min-width: 24; -fx-max-width: 24;
+    -fx-min-height: 24; -fx-max-height: 24;
+}
+/* play (Ocean Mist) */
+.icon-play        { -fx-background-color: -accent-teal; -fx-text-fill: -on-accent; }
+.icon-play:hover  { -fx-background-color: derive(-accent-teal, -10%); }
+/* pausa / in riproduzione (Blush Rose) */
+.icon-pause       { -fx-background-color: -accent-rose; -fx-text-fill: -on-accent; }
+.icon-pause:hover { -fx-background-color: derive(-accent-rose, -10%); }
+/* loop traccia (Charcoal) */
+.icon-loop        { -fx-background-color: -border; -fx-text-fill: -text; }
+.icon-loop:hover  { -fx-background-color: derive(-border, 12%); }
+/* elimina (Blush Rose) */
+.icon-delete       { -fx-font-size: 13px; -fx-background-color: -accent-rose; -fx-text-fill: -on-accent; }
+.icon-delete:hover { -fx-background-color: derive(-accent-rose, -10%); }
+
+/* ---------- Controlli di modalità (Sequenziale/Shuffle/Loop) ---------- */
+.mode-button {
+    -fx-background-color: -border;
+    -fx-text-fill: -text;
+    -fx-background-radius: 6;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+.mode-button:hover    { -fx-background-color: derive(-border, 12%); }
+.mode-button.active        { -fx-background-color: -accent-teal; -fx-text-fill: -on-accent; -fx-font-weight: bold; }
+.mode-button.active:hover  { -fx-background-color: derive(-accent-teal, -10%); }
+
+/* ---------- ListView ---------- */
+.list-view {
+    -fx-background-color: -bg-base;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+.list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text;
+    -fx-padding: 7 10 7 10;
+}
+.list-view .list-cell:filled:hover   { -fx-background-color: derive(-surface, 12%); }
+.list-view .list-cell:filled:selected { -fx-background-color: derive(-accent-teal, -35%); -fx-text-fill: -text; }
+/* riga playlist attiva nella sidebar */
+.list-cell.active-playlist { -fx-background-color: -accent-teal; -fx-text-fill: -on-accent; -fx-font-weight: bold; }
+
+/* ---------- TableView ---------- */
+.table-view {
+    -fx-background-color: -bg-base;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-table-cell-border-color: derive(-border, -10%);
+    -fx-font-size: 13px;
+}
+.table-view .column-header-background {
+    -fx-background-color: -surface;
+}
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: -border;
+    -fx-border-width: 0 0 1 0;
+}
+.table-view .column-header .label {
+    -fx-text-fill: -text;
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.table-view .table-row-cell {
+    -fx-background-color: -bg-base;
+    -fx-table-cell-border-color: transparent;
+}
+.table-view .table-row-cell:odd {
+    -fx-background-color: derive(-bg-base, 4%);
+}
+.table-view .table-cell {
+    -fx-text-fill: -text;
+    -fx-alignment: center-left;
+    -fx-padding: 4 8 4 8;
+}
+.table-view .table-row-cell:selected {
+    -fx-background-color: derive(-accent-teal, -40%);
+}
+.table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: -text;
+}
+/* riga della traccia attualmente in riproduzione */
+.table-row-cell.playing-row {
+    -fx-background-color: -playing;
+}
+.table-row-cell.playing-row .table-cell {
+    -fx-text-fill: -text;
+}
+.table-view .placeholder .label {
+    -fx-text-fill: -text-secondary;
+}
+
+/* ---------- TextField ---------- */
+.text-field {
+    -fx-background-color: -bg-base;
+    -fx-text-fill: -text;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 10 6 10;
+}
+.text-field:focused {
+    -fx-border-color: -accent-teal;
+}
+
+/* ---------- Slider (barra di avanzamento) ---------- */
+.slider .track {
+    -fx-background-color: -border;
+    -fx-background-radius: 4;
+}
+.slider .thumb {
+    -fx-background-color: -accent-teal;
+    -fx-background-radius: 999;
+}
+.slider:disabled { -fx-opacity: 0.5; }
+
+/* ---------- ScrollBar ---------- */
+.scroll-bar {
+    -fx-background-color: -bg-base;
+}
+.scroll-bar .track {
+    -fx-background-color: transparent;
+}
+.scroll-bar .thumb {
+    -fx-background-color: -border;
+    -fx-background-radius: 999;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: derive(-border, 18%);
+}
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+}
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: -text-secondary;
+}
+.corner { -fx-background-color: -bg-base; }
+
+/* ---------- Tooltip / Context menu (menu gestione tag) ---------- */
+.tooltip {
+    -fx-background-color: -surface;
+    -fx-text-fill: -text;
+    -fx-font-size: 13px;
+    -fx-background-radius: 6;
+}
+.context-menu {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-background-radius: 6;
+}
+.context-menu .menu-item .label { -fx-text-fill: -text; }
+.context-menu .menu-item:focused { -fx-background-color: derive(-accent-teal, -30%); }
+
+/* ---------- Dialog (Alert, TextInputDialog, ChoiceDialog) ---------- */
+.dialog-pane {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+}
+.dialog-pane .header-panel {
+    -fx-background-color: -surface;
+}
+.dialog-pane .header-panel .label {
+    -fx-text-fill: -text;
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+.dialog-pane .content.label {
+    -fx-text-fill: -text;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+}
+.dialog-pane .label {
+    -fx-text-fill: -text;
+}
+/* Pulsanti dentro i dialog */
+.dialog-pane .button-bar .button {
+    -fx-background-color: -border;
+    -fx-text-fill: -text;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 6 18 6 18;
+    -fx-cursor: hand;
+}
+.dialog-pane .button-bar .button:hover {
+    -fx-background-color: derive(-border, 12%);
+}
+/* Pulsante "OK" / di default evidenziato con Ocean Mist */
+.dialog-pane .button-bar .button:default {
+    -fx-background-color: -accent-teal;
+    -fx-text-fill: -on-accent;
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-weight: bold;
+}
+.dialog-pane .button-bar .button:default:hover {
+    -fx-background-color: derive(-accent-teal, -10%);
+}
+/* TextField dentro i dialog (TextInputDialog) */
+.dialog-pane .text-field {
+    -fx-background-color: -bg-base;
+    -fx-text-fill: -text;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 10 6 10;
+}
+.dialog-pane .text-field:focused {
+    -fx-border-color: -accent-teal;
+}
+/* ComboBox dentro i dialog (ChoiceDialog) */
+.dialog-pane .combo-box {
+    -fx-background-color: -bg-base;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+.dialog-pane .combo-box .list-cell {
+    -fx-text-fill: -text;
+    -fx-background-color: -bg-base;
+}
+.dialog-pane .combo-box .arrow-button {
+    -fx-background-color: -border;
+    -fx-background-radius: 0 6 6 0;
+}
+.dialog-pane .combo-box .arrow {
+    -fx-background-color: -text;
+}
+.combo-box-popup .list-view {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+}
+.combo-box-popup .list-view .list-cell {
+    -fx-text-fill: -text;
+    -fx-background-color: -surface;
+}
+.combo-box-popup .list-view .list-cell:hover {
+    -fx-background-color: derive(-surface, 14%);
+}
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: derive(-accent-teal, -35%);
+    -fx-text-fill: -text;
+}

@@ -81,10 +81,10 @@ public final class TagButtonStyler {
                     + "-fx-background-color: " + selectedColor(tag) + "; "
                     + "-fx-text-fill: " + selectedTextColor(tag) + ";");
         } else {
-            // Stato "spento": grigio neutro.
+            // Stato "spento": grigio scuro coerente con la palette dark.
             button.setStyle(BASE_STYLE
-                    + "-fx-background-color: #E0E0E0; "
-                    + "-fx-text-fill: #9E9E9E;");
+                    + "-fx-background-color: #5A5C5E; "
+                    + "-fx-text-fill: #8A8C8E;");
         }
         if (button.getTooltip() == null) {
             button.setTooltip(new Tooltip(label(tag)));
@@ -99,9 +99,9 @@ public final class TagButtonStyler {
      */
     private static String selectedColor(VisualTag tag) {
         return switch (tag) {
-            case FAVORITE -> "#FFAD9E";    // rosa pesca
-            case EXPLICIT -> "#2B2B2B";    // nero
-            case NEW_RELEASE -> "#E67E22"; // arancione
+            case FAVORITE -> "#CC5A72";    // Blush Rose
+            case EXPLICIT -> "#494A4C";    // Surface (dark)
+            case NEW_RELEASE -> "#15B097"; // Ocean Mist
         };
     }
 
@@ -114,9 +114,9 @@ public final class TagButtonStyler {
      */
     private static String selectedTextColor(VisualTag tag) {
         return switch (tag) {
-            case FAVORITE -> "#5A2A20";    // testo scuro su rosa pesca
-            case EXPLICIT -> "#FFFFFF";    // testo bianco su nero
-            case NEW_RELEASE -> "#FFFFFF"; // testo bianco su arancione
+            case FAVORITE -> "#414244";    // Gunmetal su Blush Rose
+            case EXPLICIT -> "#F8F6F0";    // Porcelain su Surface
+            case NEW_RELEASE -> "#414244"; // Gunmetal su Ocean Mist
         };
     }
 }

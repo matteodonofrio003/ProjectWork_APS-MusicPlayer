@@ -23,6 +23,8 @@ import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.view.PlaybackControlsView;
 import com.musicmanager.view.util.TagButtonStyler;
 
+import javafx.scene.control.Dialog;
+
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -59,6 +61,9 @@ public class Bootstrapper {
     private Parent addTrackRoot;
     
     private String activePlaylistName;
+
+    /** URL del foglio di stile, condiviso tra Scene e dialog. */
+    private String stylesheetUrl;
 
     public Bootstrapper() {
         this.catalog = new Catalog();
@@ -278,6 +283,9 @@ public class Bootstrapper {
         showHome.run();
 
         Scene scene = new Scene(mainRoot, 900, 700);
+        stylesheetUrl = getClass().getResource("/com/musicmanager/view/app.css").toExternalForm();
+        scene.getStylesheets().add(stylesheetUrl);
+        mainViewController.setStylesheetUrl(stylesheetUrl);
         primaryStage.setTitle("Music Playlist Manager");
         primaryStage.setScene(scene);
         primaryStage.show();
@@ -287,11 +295,12 @@ public class Bootstrapper {
 
     private void showCatalogView() {
         BorderPane catalogLayout = new BorderPane();
+        catalogLayout.getStyleClass().add("content-pane");
         HBox topBar = new HBox(10);
-        topBar.setStyle("-fx-padding: 10; -fx-alignment: center-left; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;");
-        
+        topBar.getStyleClass().add("top-bar-sm");
+
         Button btnAddTrack = new Button("➕ Aggiungi Traccia");
-        btnAddTrack.setStyle("-fx-font-size: 12; -fx-padding: 8;");
+        btnAddTrack.getStyleClass().add("btn-primary");
         btnAddTrack.setOnAction(event -> showAddTrackForm());
         topBar.getChildren().add(btnAddTrack);
         
@@ -339,6 +348,7 @@ public class Bootstrapper {
         dialog.setTitle("Crea Nuova Playlist");
         dialog.setHeaderText(null);
         dialog.setContentText("Nome della nuova playlist:");
+        styleDialog(dialog);
         
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(playlistName -> {
@@ -370,6 +380,7 @@ public class Bootstrapper {
         criterionDialog.setTitle("Genera Playlist Automatica");
         criterionDialog.setHeaderText("Seleziona il criterio di filtraggio");
         criterionDialog.setContentText("Filtra per:");
+        styleDialog(criterionDialog);
 
         Optional<String> criterionResult = criterionDialog.showAndWait();
         if (criterionResult.isEmpty()) {
@@ -386,6 +397,7 @@ public class Bootstrapper {
             genreDialog.setTitle("Genera Playlist per Genere");
             genreDialog.setHeaderText(null);
             genreDialog.setContentText("Inserisci il genere musicale:");
+            styleDialog(genreDialog);
 
             Optional<String> genreResult = genreDialog.showAndWait();
             if (genreResult.isEmpty() || genreResult.get().trim().isEmpty()) {
@@ -405,6 +417,7 @@ public class Bootstrapper {
             yearDialog.setTitle("Genera Playlist per Anno");
             yearDialog.setHeaderText(null);
             yearDialog.setContentText("Inserisci l'anno di pubblicazione:");
+            styleDialog(yearDialog);
 
             Optional<String> yearResult = yearDialog.showAndWait();
             if (yearResult.isEmpty() || yearResult.get().trim().isEmpty()) {
@@ -437,6 +450,7 @@ public class Bootstrapper {
             tagDialog.setTitle("Genera Playlist per Tag");
             tagDialog.setHeaderText(null);
             tagDialog.setContentText("Seleziona il tag:");
+            styleDialog(tagDialog);
 
             Optional<String> tagResult = tagDialog.showAndWait();
             if (tagResult.isEmpty()) {
@@ -484,6 +498,7 @@ public class Bootstrapper {
         dialog.setTitle("Crea Playlist da Tag");
         dialog.setHeaderText(null);
         dialog.setContentText("Nome della nuova playlist:");
+        styleDialog(dialog);
 
         Optional<String> result = dialog.showAndWait();
         if (result.isEmpty()) {
@@ -605,11 +620,12 @@ public class Bootstrapper {
         catalogViewController.enableMultiSelectMode();
         
         BorderPane catalogLayout = new BorderPane();
+        catalogLayout.getStyleClass().add("content-pane");
         HBox topBar = new HBox(10);
-        topBar.setStyle("-fx-padding: 10; -fx-alignment: center-left; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;");
+        topBar.getStyleClass().add("top-bar-sm");
         
         Button btnConfirmAdd = new Button("✓ Conferma aggiunta alla playlist: " + playlistName);
-        btnConfirmAdd.setStyle("-fx-font-size: 12; -fx-padding: 8;");
+        btnConfirmAdd.getStyleClass().add("btn-primary");
         topBar.getChildren().add(btnConfirmAdd);
         
         catalogLayout.setTop(topBar);
@@ -673,7 +689,21 @@ public class Bootstrapper {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        styleDialog(alert);
         return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+
+    /**
+     * Applica il foglio di stile dell'applicazione a un dialog JavaFX,
+     * in modo che i popup (Alert, TextInputDialog, ChoiceDialog) adottino
+     * la stessa palette Gunmetal/Porcelain della finestra principale.
+     *
+     * @param dialog il dialog da stilizzare
+     */
+    private void styleDialog(Dialog<?> dialog) {
+        if (stylesheetUrl != null) {
+            dialog.getDialogPane().getStylesheets().add(stylesheetUrl);
+        }
     }
 
     public Parent getCatalogRoot() {

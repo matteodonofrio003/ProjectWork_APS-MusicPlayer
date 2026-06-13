@@ -10,7 +10,6 @@ import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.shared.TimeFormatter;
 import com.musicmanager.view.observers.PlaybackObserver;
-import com.musicmanager.view.util.HoverEffect;
 import com.musicmanager.view.util.TagButtonStyler;
 
 import javafx.application.Platform;
@@ -168,17 +167,16 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
             @Override
             protected void updateItem(Track track, boolean empty) {
                 super.updateItem(track, empty);
-                if (track == null || empty) {
-                    setStyle("");
-                } else {
+                getStyleClass().remove("playing-row");
+                if (track != null && !empty) {
                     boolean isPlayingHere = isPlaybackSource && playbackContext != null
                             && playbackContext.getCurrentTrack() != null
                             && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
                             && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
                     if (isPlayingHere) {
-                        setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
-                    } else {
-                        setStyle("");
+                        if (!getStyleClass().contains("playing-row")) {
+                            getStyleClass().add("playing-row");
+                        }
                     }
                 }
             }
@@ -246,19 +244,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
             private final Button playBtn = new Button("▶");
 
             {
-                playBtn.setStyle(
-                        "-fx-font-size: 11; " +
-                                "-fx-font-weight: bold; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #3d5a99; " + // Blue
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 26; " +
-                                "-fx-max-width: 26; " +
-                                "-fx-min-height: 26; " +
-                                "-fx-max-height: 26; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
+                playBtn.getStyleClass().addAll("icon-btn", "icon-play");
 
                 playBtn.setOnAction(event -> {
                     int idx = getIndex();
@@ -295,38 +281,13 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                         }
                     }
 
+                    playBtn.getStyleClass().removeAll("icon-play", "icon-pause");
                     if (isCurrentAndPlaying) {
                         playBtn.setText("⏸");
-                        playBtn.setStyle(
-                                "-fx-font-size: 11; " +
-                                        "-fx-font-weight: bold; " +
-                                        "-fx-text-fill: white; " +
-                                        "-fx-background-color: #e67e22; " + // Orange
-                                        "-fx-cursor: hand; " +
-                                        "-fx-alignment: center; " +
-                                        "-fx-min-width: 26; " +
-                                        "-fx-max-width: 26; " +
-                                        "-fx-min-height: 26; " +
-                                        "-fx-max-height: 26; " +
-                                        "-fx-padding: 0; " +
-                                        "-fx-background-radius: 999;");
-                        HoverEffect.apply(playBtn, "#e67e22", "#d35400");
+                        playBtn.getStyleClass().add("icon-pause");
                     } else {
                         playBtn.setText("▶");
-                        playBtn.setStyle(
-                                "-fx-font-size: 11; " +
-                                        "-fx-font-weight: bold; " +
-                                        "-fx-text-fill: white; " +
-                                        "-fx-background-color: #3d5a99; " + // Blue
-                                        "-fx-cursor: hand; " +
-                                        "-fx-alignment: center; " +
-                                        "-fx-min-width: 26; " +
-                                        "-fx-max-width: 26; " +
-                                        "-fx-min-height: 26; " +
-                                        "-fx-max-height: 26; " +
-                                        "-fx-padding: 0; " +
-                                        "-fx-background-radius: 999;");
-                        HoverEffect.apply(playBtn, "#3d5a99", "#2c447a");
+                        playBtn.getStyleClass().add("icon-play");
                     }
                     setGraphic(playBtn);
                 }
@@ -390,17 +351,7 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                 box.setAlignment(javafx.geometry.Pos.CENTER);
 
                 // Stile bottone Loop traccia
-                loopBtn.setStyle(
-                        "-fx-font-size: 11; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #2980b9; " +
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 26; -fx-max-width: 26; " +
-                                "-fx-min-height: 26; -fx-max-height: 26; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
-                HoverEffect.apply(loopBtn, "#2980b9", "#1f6da3");
+                loopBtn.getStyleClass().addAll("icon-btn", "icon-loop");
                 loopBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && loopTrackListener != null) {
@@ -411,19 +362,8 @@ public class TrackCatalogViewController implements CatalogObserver, PlaybackObse
                     }
                 });
 
-                // Stile bottone Delete (invariato)
-                deleteBtn.setStyle(
-                        "-fx-font-size: 13; " +
-                                "-fx-font-weight: bold; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #e74c3c; " +
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 26; -fx-max-width: 26; " +
-                                "-fx-min-height: 26; -fx-max-height: 26; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
-                HoverEffect.apply(deleteBtn, "#e74c3c", "#c0392b");
+                // Stile bottone Delete
+                deleteBtn.getStyleClass().addAll("icon-btn", "icon-delete");
                 deleteBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && removeTrackListener != null) {

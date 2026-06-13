@@ -7,9 +7,9 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" 
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.musicmanager.controller.TrackCatalogViewController">
-    
+
     <center>
         <TableView fx:id="trackTable" editable="true" prefHeight="400.0" prefWidth="600.0">
             <columns>
@@ -21,10 +21,13 @@
             </columns>
         </TableView>
     </center>
-    
+
     <bottom>
-        <HBox spacing="10.0" style="-fx-padding: 10;">
-            <Button fx:id="btnRemove" text="Rimuovi Traccia" prefWidth="150.0" />
+        <HBox spacing="10.0">
+            <padding>
+                <Insets top="10.0" right="10.0" bottom="10.0" left="10.0" />
+            </padding>
+            <Button fx:id="btnRemove" text="Rimuovi Traccia" prefWidth="150.0" styleClass="button" />
         </HBox>
     </bottom>
 </BorderPane>

@@ -10,7 +10,6 @@ import com.musicmanager.model.CatalogObserver;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.entities.VisualTag;
 import com.musicmanager.shared.TimeFormatter;
-import com.musicmanager.view.util.HoverEffect;
 import com.musicmanager.view.util.TagButtonStyler;
 
 import javafx.collections.FXCollections;
@@ -83,7 +82,6 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
             }
         });
         if (btnPlayPlaylist != null) {
-            HoverEffect.apply(btnPlayPlaylist, "#3d5a99", "#2c447a");
             btnPlayPlaylist.setOnAction(event -> {
                 if (playPlaylistListener != null) {
                     playPlaylistListener.run();
@@ -91,7 +89,6 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
             });
         }
         if (btnDeletePlaylist != null) {
-            HoverEffect.apply(btnDeletePlaylist, "#e74c3c", "#c0392b");
             btnDeletePlaylist.setOnAction(event -> {
                 if (deletePlaylistListener != null) {
                     deletePlaylistListener.run();
@@ -229,12 +226,13 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
 
         VBox emptyBox = new VBox(20);
         emptyBox.setAlignment(Pos.CENTER);
-        emptyBox.setStyle("-fx-alignment: center;");
 
         Label emptyLabel = new Label("La playlist è vuota");
-        emptyLabel.setStyle("-fx-font-size: 18; -fx-text-fill: #666;");
+        emptyLabel.getStyleClass().add("text-secondary");
+        emptyLabel.setStyle("-fx-font-size: 18;");
 
         Button btnAddFirst = new Button("➕ Aggiungi una traccia alla playlist");
+        btnAddFirst.getStyleClass().add("btn-primary");
         btnAddFirst.setStyle("-fx-font-size: 14; -fx-padding: 15 30 15 30;");
         btnAddFirst.setOnAction(event -> {
             if (addTracksListener != null) {
@@ -270,24 +268,22 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
     @SuppressWarnings("unchecked")
     private TableView<Track> createPlaylistTable() {
         TableView<Track> table = new TableView<>();
-        table.setStyle("-fx-font-size: 11;");
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         table.setRowFactory(tv -> new javafx.scene.control.TableRow<Track>() {
             @Override
             protected void updateItem(Track track, boolean empty) {
                 super.updateItem(track, empty);
-                if (track == null || empty) {
-                    setStyle("");
-                } else {
+                getStyleClass().remove("playing-row");
+                if (track != null && !empty) {
                     boolean isPlayingHere = isPlaybackSource && playbackContext != null
                             && playbackContext.getCurrentTrack() != null
                             && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
                             && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
                     if (isPlayingHere) {
-                        setStyle("-fx-control-inner-background: #d6eaf8; -fx-background-color: #d6eaf8;");
-                    } else {
-                        setStyle("");
+                        if (!getStyleClass().contains("playing-row")) {
+                            getStyleClass().add("playing-row");
+                        }
                     }
                 }
             }
@@ -301,19 +297,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
         playCol.setCellFactory(col -> new TableCell<>() {
             private final Button btn = new Button("▶");
             {
-                btn.setStyle(
-                        "-fx-font-size: 11; " +
-                                "-fx-font-weight: bold; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #3d5a99; " + // Blue
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 24; " +
-                                "-fx-max-width: 24; " +
-                                "-fx-min-height: 24; " +
-                                "-fx-max-height: 24; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
+                btn.getStyleClass().addAll("icon-btn", "icon-btn-sm", "icon-play");
 
                 btn.setOnAction(event -> {
                     int idx = getIndex();
@@ -342,38 +326,13 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
                         }
                     }
 
+                    btn.getStyleClass().removeAll("icon-play", "icon-pause");
                     if (isCurrentAndPlaying) {
                         btn.setText("⏸");
-                        btn.setStyle(
-                                "-fx-font-size: 11; " +
-                                        "-fx-font-weight: bold; " +
-                                        "-fx-text-fill: white; " +
-                                        "-fx-background-color: #e67e22; " + // Orange
-                                        "-fx-cursor: hand; " +
-                                        "-fx-alignment: center; " +
-                                        "-fx-min-width: 24; " +
-                                        "-fx-max-width: 24; " +
-                                        "-fx-min-height: 24; " +
-                                        "-fx-max-height: 24; " +
-                                        "-fx-padding: 0; " +
-                                        "-fx-background-radius: 999;");
-                        HoverEffect.apply(btn, "#e67e22", "#d35400");
+                        btn.getStyleClass().add("icon-pause");
                     } else {
                         btn.setText("▶");
-                        btn.setStyle(
-                                "-fx-font-size: 11; " +
-                                        "-fx-font-weight: bold; " +
-                                        "-fx-text-fill: white; " +
-                                        "-fx-background-color: #3d5a99; " + // Blue
-                                        "-fx-cursor: hand; " +
-                                        "-fx-alignment: center; " +
-                                        "-fx-min-width: 24; " +
-                                        "-fx-max-width: 24; " +
-                                        "-fx-min-height: 24; " +
-                                        "-fx-max-height: 24; " +
-                                        "-fx-padding: 0; " +
-                                        "-fx-background-radius: 999;");
-                        HoverEffect.apply(btn, "#3d5a99", "#2c447a");
+                        btn.getStyleClass().add("icon-play");
                     }
                     setGraphic(btn);
                 }
@@ -527,17 +486,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
                 box.setAlignment(javafx.geometry.Pos.CENTER);
 
                 // Stile bottone Loop traccia
-                loopBtn.setStyle(
-                        "-fx-font-size: 11; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #2980b9; " +
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 26; -fx-max-width: 26; " +
-                                "-fx-min-height: 26; -fx-max-height: 26; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
-                HoverEffect.apply(loopBtn, "#2980b9", "#1f6da3");
+                loopBtn.getStyleClass().addAll("icon-btn", "icon-loop");
                 loopBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && loopTrackListener != null) {
@@ -546,18 +495,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
                 });
 
                 // Stile bottone Remove
-                removeBtn.setStyle(
-                        "-fx-font-size: 13; " +
-                                "-fx-font-weight: bold; " +
-                                "-fx-text-fill: white; " +
-                                "-fx-background-color: #e74c3c; " +
-                                "-fx-cursor: hand; " +
-                                "-fx-alignment: center; " +
-                                "-fx-min-width: 26; -fx-max-width: 26; " +
-                                "-fx-min-height: 26; -fx-max-height: 26; " +
-                                "-fx-padding: 0; " +
-                                "-fx-background-radius: 999;");
-                HoverEffect.apply(removeBtn, "#e74c3c", "#c0392b");
+                removeBtn.getStyleClass().addAll("icon-btn", "icon-delete");
                 removeBtn.setOnAction(event -> {
                     int idx = getIndex();
                     if (idx >= 0 && idx < getTableView().getItems().size() && removeTrackListener != null) {

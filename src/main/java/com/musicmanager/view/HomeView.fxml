@@ -2,51 +2,52 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.musicmanager.controller.HomeViewController">
-    
+
     <!-- TOP: Titolo della sezione -->
     <top>
-        <VBox style="-fx-padding: 20; -fx-border-color: #e0e0e0; -fx-border-width: 0 0 1 0;">
-            <Label text="🏠 HOME" 
-                   style="-fx-font-size: 28; -fx-font-weight: bold; -fx-text-fill: #333;" />
-            <Label text="Benvenuto in Music Playlist Manager" 
-                   style="-fx-font-size: 14; -fx-text-fill: #666; -fx-padding: 5 0 0 0;" />
+        <VBox styleClass="top-bar">
+            <padding>
+                <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+            </padding>
+            <Label text="🏠 HOME" styleClass="title-xl" />
+            <Label text="Benvenuto in Music Playlist Manager" styleClass="text-secondary" style="-fx-padding: 5 0 0 0;" />
         </VBox>
     </top>
-    
+
     <!-- CENTER: Schede informative -->
     <center>
-        <HBox spacing="20.0" style="-fx-padding: 20;">
-            
+        <HBox spacing="20.0">
+            <padding>
+                <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+            </padding>
+
             <!-- Scheda 1: Brani più riprodotti -->
-            <VBox style="-fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-background-color: #f9f9f9; -fx-border-radius: 5;">
+            <VBox styleClass="card">
                 <padding>
                     <Insets top="15.0" right="15.0" bottom="15.0" left="15.0" />
                 </padding>
-                <Label text="🎵 BRANI PIÙ RIPRODOTTI" 
-                       style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
-                <Label text="Scopri i tuoi brani preferiti" 
-                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 10 0;" />
-                <javafx.scene.control.ListView fx:id="topTracksListView" prefHeight="200.0" prefWidth="300.0" />
+                <Label text="🎵 BRANI PIÙ RIPRODOTTI" styleClass="card-title" />
+                <Label text="Scopri i tuoi brani preferiti" styleClass="text-secondary" style="-fx-padding: 10 0 10 0;" />
+                <ListView fx:id="topTracksListView" prefHeight="200.0" prefWidth="300.0" />
             </VBox>
-            
+
             <!-- Scheda 2: Playlist più riprodotte -->
-            <VBox style="-fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-background-color: #f9f9f9; -fx-border-radius: 5;">
+            <VBox styleClass="card">
                 <padding>
                     <Insets top="15.0" right="15.0" bottom="15.0" left="15.0" />
                 </padding>
-                <Label text="📋 PLAYLIST PIÙ RIPRODOTTE" 
-                       style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #333;" />
-                <Label text="Le tue playlist preferite" 
-                       style="-fx-font-size: 12; -fx-text-fill: #666; -fx-padding: 10 0 10 0;" />
-                <javafx.scene.control.ListView fx:id="topPlaylistsListView" prefHeight="200.0" prefWidth="300.0" />
+                <Label text="📋 PLAYLIST PIÙ RIPRODOTTE" styleClass="card-title" />
+                <Label text="Le tue playlist preferite" styleClass="text-secondary" style="-fx-padding: 10 0 10 0;" />
+                <ListView fx:id="topPlaylistsListView" prefHeight="200.0" prefWidth="300.0" />
             </VBox>
-            
+
         </HBox>
     </center>
-    
+
 </BorderPane>
