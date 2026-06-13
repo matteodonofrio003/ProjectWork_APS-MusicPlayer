@@ -8,6 +8,18 @@ public class Playlist implements TrackCollection {
     private final List<Track> tracks;
     private int playCount = 0;
 
+    /**
+     * Criterio di appartenenza dinamica basato su un {@link VisualTag}.
+     *
+     * <p>Quando è {@code null} la playlist è <b>statica</b>: il suo contenuto
+     * cambia solo per azione esplicita dell'utente. Quando è valorizzato la
+     * playlist è <b>dinamica</b>: rappresenta tutti e soli i brani marcati con
+     * quel tag, e il Model di coordinamento la mantiene sincronizzata
+     * aggiungendo/rimuovendo le tracce man mano che il tag viene assegnato o
+     * tolto (vedi {@code CatalogModelAdapter}).</p>
+     */
+    private VisualTag tagCriterion;
+
     public Playlist(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Errore: Nome playlist non valido");
@@ -18,6 +30,36 @@ public class Playlist implements TrackCollection {
 
     public String getName() {
         return name;
+    }
+
+    /**
+     * Restituisce il {@link VisualTag} che definisce l'appartenenza dinamica
+     * della playlist, oppure {@code null} se la playlist è statica.
+     *
+     * @return il tag criterio, o {@code null} per le playlist statiche
+     */
+    public VisualTag getTagCriterion() {
+        return tagCriterion;
+    }
+
+    /**
+     * Imposta (o azzera) il criterio di appartenenza dinamica basato su tag.
+     * Tipicamente invocato in fase di generazione automatica della playlist.
+     *
+     * @param tagCriterion il tag da usare come criterio, o {@code null} per
+     *                     rendere la playlist statica
+     */
+    public void setTagCriterion(VisualTag tagCriterion) {
+        this.tagCriterion = tagCriterion;
+    }
+
+    /**
+     * Indica se la playlist è dinamica, ossia governata da un criterio di tag.
+     *
+     * @return {@code true} se esiste un tag criterio, {@code false} altrimenti
+     */
+    public boolean isDynamic() {
+        return tagCriterion != null;
     }
 
     public int getPlayCount() {

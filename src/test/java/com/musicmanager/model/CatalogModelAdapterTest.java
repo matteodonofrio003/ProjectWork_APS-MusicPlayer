@@ -582,6 +582,116 @@ public class CatalogModelAdapterTest {
     }
 
     // =========================================================================
+    // Playlist dinamiche basate su tag — sincronizzazione automatica
+    // =========================================================================
+
+    @Nested
+    @DisplayName("Playlist dinamiche basate su tag")
+    public class DynamicTagPlaylistTests {
+
+        private Track track1;
+        private Track track2;
+        private Track track3;
+
+        @BeforeEach
+        public void setUpCatalog() {
+            adapter.addTrack("Bohemian Rhapsody", "Queen", 354, "Rock", 1975);
+            adapter.addTrack("Billie Jean", "Michael Jackson", 294, "Pop", 1982);
+            adapter.addTrack("Imagine", "John Lennon", 183, "Soft Rock", 1971);
+            track1 = adapter.getAllTracks().get(0);
+            track2 = adapter.getAllTracks().get(1);
+            track3 = adapter.getAllTracks().get(2);
+        }
+
+        @Test
+        @DisplayName("una playlist generata da tag è marcata come dinamica sul tag")
+        public void generateByTag_marksPlaylistAsDynamic() {
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+
+            Playlist playlist = adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+
+            assertTrue(playlist.isDynamic(), "La playlist generata da tag deve essere dinamica");
+            assertEquals(VisualTag.FAVORITE, playlist.getTagCriterion());
+        }
+
+        @Test
+        @DisplayName("taggando un nuovo brano dopo la generazione, questo entra automaticamente nella playlist")
+        public void addTagAfterGeneration_addsTrackToDynamicPlaylist() {
+            // Arrange: la playlist nasce con i soli track1 e track2
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+            adapter.addTagToTrack(track2, VisualTag.FAVORITE);
+            adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+            assertEquals(2, adapter.getTracksFromPlaylist("Preferiti").size());
+
+            // Act: marchiamo un terzo brano col tag preferito
+            adapter.addTagToTrack(track3, VisualTag.FAVORITE);
+
+            // Assert: il terzo brano è confluito nella playlist
+            List<Track> tracks = adapter.getTracksFromPlaylist("Preferiti");
+            assertEquals(3, tracks.size(), "Il nuovo brano taggato deve entrare nella playlist dinamica");
+            assertTrue(tracks.contains(track3));
+        }
+
+        @Test
+        @DisplayName("togliendo il tag a un brano, questo esce automaticamente dalla playlist dinamica")
+        public void removeTag_removesTrackFromDynamicPlaylist() {
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+            adapter.addTagToTrack(track2, VisualTag.FAVORITE);
+            adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+
+            adapter.removeTagFromTrack(track1, VisualTag.FAVORITE);
+
+            List<Track> tracks = adapter.getTracksFromPlaylist("Preferiti");
+            assertEquals(1, tracks.size(), "Il brano a cui è stato tolto il tag deve uscire dalla playlist");
+            assertFalse(tracks.contains(track1));
+            assertTrue(tracks.contains(track2));
+        }
+
+        @Test
+        @DisplayName("la sincronizzazione riguarda solo il tag della playlist, non altri tag")
+        public void dynamicSync_isScopedToTheCriterionTag() {
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+            adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+
+            // Un tag diverso non deve far entrare il brano nella playlist FAVORITE
+            adapter.addTagToTrack(track2, VisualTag.EXPLICIT);
+
+            List<Track> tracks = adapter.getTracksFromPlaylist("Preferiti");
+            assertEquals(1, tracks.size(), "Solo il tag criterio governa l'appartenenza");
+            assertFalse(tracks.contains(track2));
+        }
+
+        @Test
+        @DisplayName("le playlist statiche (es. generate per genere) non vengono toccate dai tag")
+        public void staticPlaylist_isNotAffectedByTagChanges() {
+            com.musicmanager.model.filter_strategies.GenreFilterStrategy genre =
+                    new com.musicmanager.model.filter_strategies.GenreFilterStrategy("Pop");
+            Playlist pop = adapter.generatePlaylist("Solo Pop", genre);
+            assertFalse(pop.isDynamic(), "Una playlist per genere deve restare statica");
+
+            // Taggare un brano Rock non deve aggiungerlo alla playlist Pop statica
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+
+            assertEquals(1, adapter.getTracksFromPlaylist("Solo Pop").size());
+        }
+
+        @Test
+        @DisplayName("ri-taggare un brano già presente non crea duplicati nella playlist dinamica")
+        public void reAddingTag_doesNotDuplicateInDynamicPlaylist() {
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+            adapter.generatePlaylist("Preferiti", new TagFilterStrategy(VisualTag.FAVORITE));
+
+            // Aggiungere un secondo brano e poi togliere/rimettere il tag al primo
+            adapter.addTagToTrack(track2, VisualTag.FAVORITE);
+            adapter.removeTagFromTrack(track1, VisualTag.FAVORITE);
+            adapter.addTagToTrack(track1, VisualTag.FAVORITE);
+
+            List<Track> tracks = adapter.getTracksFromPlaylist("Preferiti");
+            assertEquals(2, tracks.size(), "Nessun duplicato deve comparire nella playlist");
+        }
+    }
+
+    // =========================================================================
     // deletePlaylist() — US-05b
     // =========================================================================
 

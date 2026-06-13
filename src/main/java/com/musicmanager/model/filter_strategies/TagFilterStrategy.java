@@ -47,6 +47,20 @@ public class TagFilterStrategy implements TrackFilterStrategy {
     }
 
     /**
+     * Restituisce il {@link VisualTag} usato come criterio di selezione.
+     *
+     * <p>Espone il tag target così che il Model possa marcare come
+     * <em>dinamica</em> la playlist generata da questa strategia, mantenendola
+     * poi sincronizzata quando lo stesso tag viene assegnato/rimosso dalle
+     * tracce.</p>
+     *
+     * @return il tag target (mai {@code null})
+     */
+    public VisualTag getTargetTag() {
+        return targetTag;
+    }
+
+    /**
      * Filtra le tracce selezionando solo quelle che contengono il
      * {@link VisualTag} target.
      *

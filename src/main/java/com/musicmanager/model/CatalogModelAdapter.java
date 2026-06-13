@@ -13,6 +13,7 @@ import com.musicmanager.model.entities.Catalog;
 import com.musicmanager.model.entities.Playlist;
 import com.musicmanager.model.entities.Track;
 import com.musicmanager.model.entities.VisualTag;
+import com.musicmanager.model.filter_strategies.TagFilterStrategy;
 import com.musicmanager.model.filter_strategies.TrackFilterStrategy;
 import com.musicmanager.model.playback.PlaybackEngine;
 import com.musicmanager.model.playback.strategy.SequentialStrategy;
@@ -122,6 +123,7 @@ public class CatalogModelAdapter implements ICatalogModel {
         boolean changed = track.addTag(tag);
         if (changed) {
             logger.debug("Tag {} aggiunto alla traccia: \"{}\"", tag, track.getTitle());
+            syncDynamicPlaylistsOnTagAdded(track, tag);
             notifyObservers();
         }
         return changed;
@@ -134,6 +136,7 @@ public class CatalogModelAdapter implements ICatalogModel {
         boolean changed = track.removeTag(tag);
         if (changed) {
             logger.debug("Tag {} rimosso dalla traccia: \"{}\"", tag, track.getTitle());
+            syncDynamicPlaylistsOnTagRemoved(track, tag);
             notifyObservers();
         }
         return changed;
@@ -309,7 +312,57 @@ public class CatalogModelAdapter implements ICatalogModel {
             playlist.addTrack(track);
         }
 
+        // Se il criterio è un tag, la playlist diventa "dinamica": resterà
+        // sincronizzata col tag man mano che questo viene assegnato o rimosso
+        // dalle tracce (vedi syncDynamicPlaylistsOnTag*). Gli altri criteri
+        // (genere, anno) producono invece playlist statiche.
+        if (strategy instanceof TagFilterStrategy) {
+            playlist.setTagCriterion(((TagFilterStrategy) strategy).getTargetTag());
+            logger.info("Playlist \"{}\" marcata come dinamica sul tag {}",
+                    playlistName, playlist.getTagCriterion());
+        }
+
         logger.info("Playlist \"{}\" generata automaticamente con {} brani", playlistName, filtered.size());
         return playlist;
+    }
+
+    // =========================================================================
+    // Sincronizzazione Playlist Dinamiche (appartenenza guidata dai tag)
+    // =========================================================================
+
+    /**
+     * Propaga l'assegnazione di un tag alle playlist dinamiche: la traccia viene
+     * aggiunta a tutte e sole le playlist il cui criterio coincide con
+     * {@code tag}. L'inserimento è idempotente, poiché {@link Playlist#addTrack(Track)}
+     * ignora i duplicati.
+     *
+     * @param track la traccia appena marcata col tag
+     * @param tag   il tag assegnato (mai {@code null} quando invocato)
+     */
+    private void syncDynamicPlaylistsOnTagAdded(Track track, VisualTag tag) {
+        for (Playlist playlist : playlistManager.getAllPlaylists()) {
+            if (tag.equals(playlist.getTagCriterion())) {
+                playlist.addTrack(track);
+                logger.debug("Traccia \"{}\" aggiunta dinamicamente alla playlist \"{}\"",
+                        track.getTitle(), playlist.getName());
+            }
+        }
+    }
+
+    /**
+     * Propaga la rimozione di un tag alle playlist dinamiche: la traccia viene
+     * tolta da tutte e sole le playlist il cui criterio coincide con {@code tag},
+     * mantenendole coerenti col tag che le definisce.
+     *
+     * @param track la traccia a cui è stato tolto il tag
+     * @param tag   il tag rimosso (mai {@code null} quando invocato)
+     */
+    private void syncDynamicPlaylistsOnTagRemoved(Track track, VisualTag tag) {
+        for (Playlist playlist : playlistManager.getAllPlaylists()) {
+            if (tag.equals(playlist.getTagCriterion()) && playlist.removeTrack(track)) {
+                logger.debug("Traccia \"{}\" rimossa dinamicamente dalla playlist \"{}\"",
+                        track.getTitle(), playlist.getName());
+            }
+        }
     }
 }

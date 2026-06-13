@@ -91,8 +91,9 @@
     -fx-background-color: -surface;
     -fx-border-color: -border;
     -fx-border-width: 1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 14, 0.0, 0, 5);
 }
 
 .player-bar {
@@ -103,30 +104,44 @@
     -fx-alignment: center;
 }
 
-/* ---------- Bottoni: stile base (secondari) ---------- */
+/* ---------- Bottoni: stile base (secondari) ----------
+   NB: ogni Button JavaFX possiede implicitamente la classe ".button", quindi
+   queste regole sono la base comune (contorno + profondità) ereditata da TUTTE
+   le varianti, che poi ne sovrascrivono solo i colori. È qui che nasce il
+   "contorno su tutti i bottoni". */
 .button {
     -fx-background-color: -border;          /* Charcoal */
     -fx-text-fill: -text;                   /* Porcelain */
     -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: derive(-border, 28%);
+    -fx-border-width: 1;
     -fx-padding: 6 12 6 12;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.30), 6, 0.0, 0, 2);
 }
-.button:hover  { -fx-background-color: derive(-border, 12%); }
+.button:hover  { -fx-background-color: derive(-border, 14%); -fx-border-color: derive(-border, 45%); }
 .button:armed  { -fx-background-color: derive(-border, -8%); }
 
-/* Bottoni di navigazione nella sidebar */
+/* Bottoni di navigazione nella sidebar — stile "outline" (contorno visibile) */
 .nav-button {
     -fx-background-color: transparent;
     -fx-text-fill: -text;
     -fx-font-size: 13px;
     -fx-padding: 10;
     -fx-alignment: center-left;
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: -border;
+    -fx-border-width: 1;
+    -fx-effect: null;
 }
-.nav-button:hover { -fx-background-color: derive(-surface, 14%); }
+.nav-button:hover {
+    -fx-background-color: derive(-surface, 14%);
+    -fx-border-color: -accent-teal;
+}
 
 /* Bottone "azione positiva" (play, conferma, genera) — Ocean Mist */
 .btn-primary {
@@ -135,8 +150,16 @@
     -fx-font-family: "Segoe UI Black";
     -fx-font-weight: bold;
     -fx-padding: 8;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: derive(-accent-teal, 22%);
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(21,176,151,0.40), 10, 0.0, 0, 2);
 }
-.btn-primary:hover { -fx-background-color: derive(-accent-teal, -10%); }
+.btn-primary:hover {
+    -fx-background-color: derive(-accent-teal, -10%);
+    -fx-effect: dropshadow(gaussian, rgba(21,176,151,0.55), 13, 0.0, 0, 2);
+}
 .btn-primary:armed { -fx-background-color: derive(-accent-teal, -18%); }
 
 /* Bottone "azione di attenzione/distruttiva" — Blush Rose */
@@ -146,18 +169,31 @@
     -fx-font-family: "Segoe UI Black";
     -fx-font-weight: bold;
     -fx-padding: 8;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: derive(-accent-rose, 22%);
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(204,90,114,0.40), 10, 0.0, 0, 2);
 }
-.btn-accent:hover { -fx-background-color: derive(-accent-rose, -10%); }
+.btn-accent:hover {
+    -fx-background-color: derive(-accent-rose, -10%);
+    -fx-effect: dropshadow(gaussian, rgba(204,90,114,0.55), 13, 0.0, 0, 2);
+}
 .btn-accent:armed { -fx-background-color: derive(-accent-rose, -18%); }
 
-/* Variante testuale (link-like) per "+ Crea playlist" */
+/* "+ Crea playlist" — outline teal, coerente con i bottoni di navigazione */
 .btn-link {
     -fx-background-color: transparent;
     -fx-text-fill: -accent-teal;
     -fx-padding: 10;
     -fx-alignment: center-left;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: -accent-teal;
+    -fx-border-width: 1;
+    -fx-effect: null;
 }
-.btn-link:hover { -fx-background-color: derive(-surface, 14%); }
+.btn-link:hover { -fx-background-color: derive(-accent-teal, -55%); -fx-text-fill: -text; }
 
 /* ---------- Player: bottoni circolari play/skip (36px) ---------- */
 .player-control {
@@ -165,9 +201,12 @@
     -fx-min-width: 36; -fx-min-height: 36;
     -fx-max-width: 36; -fx-max-height: 36;
     -fx-background-radius: 18;
+    -fx-border-width: 0;
+    -fx-padding: 0;                 /* il glifo (es. ⏸) usa l'intero cerchio: senza questo verrebbe troncato a "..." */
     -fx-background-color: -accent-teal;
     -fx-text-fill: -on-accent;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 6, 0.0, 0, 2);
 }
 .player-control:hover { -fx-background-color: derive(-accent-teal, -10%); }
 /* stato "in riproduzione" del play/pausa principale */
@@ -183,7 +222,9 @@
     -fx-min-width: 26; -fx-max-width: 26;
     -fx-min-height: 26; -fx-max-height: 26;
     -fx-background-radius: 999;
+    -fx-border-width: 0;
     -fx-cursor: hand;
+    -fx-effect: null;
 }
 .icon-btn-sm {
     -fx-min-width: 24; -fx-max-width: 24;
@@ -206,12 +247,13 @@
 .mode-button {
     -fx-background-color: -border;
     -fx-text-fill: -text;
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
     -fx-padding: 6 12 6 12;
     -fx-cursor: hand;
 }
-.mode-button:hover    { -fx-background-color: derive(-border, 12%); }
-.mode-button.active        { -fx-background-color: -accent-teal; -fx-text-fill: -on-accent; -fx-font-weight: bold; }
+.mode-button:hover    { -fx-background-color: derive(-border, 14%); }
+.mode-button.active        { -fx-background-color: -accent-teal; -fx-text-fill: -on-accent; -fx-font-weight: bold; -fx-border-color: derive(-accent-teal, 22%); }
 .mode-button.active:hover  { -fx-background-color: derive(-accent-teal, -10%); }
 
 /* ---------- ListView ---------- */
@@ -219,8 +261,8 @@
     -fx-background-color: -bg-base;
     -fx-border-color: -border;
     -fx-border-width: 1;
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
 }
 .list-view .list-cell {
     -fx-background-color: transparent;
@@ -291,12 +333,13 @@
     -fx-prompt-text-fill: -text-secondary;
     -fx-border-color: -border;
     -fx-border-width: 1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
     -fx-padding: 6 10 6 10;
 }
 .text-field:focused {
     -fx-border-color: -accent-teal;
+    -fx-effect: dropshadow(gaussian, rgba(21,176,151,0.30), 7, 0.0, 0, 0);
 }
 
 /* ---------- Slider (barra di avanzamento) ---------- */
