@@ -22,7 +22,25 @@ import com.musicmanager.model.playback.state.PlaybackContext;
 
 /**
  * Adapter che conforma il {@link Catalog} del dominio al contratto
- * {@link ICatalogModel} atteso dal Controller e dalla View.
+ * {@link ICatalogModel} atteso dal Controller e dalla View, fungendo da facade
+ * centrale del Model.
+ *
+ * <p>Oltre all'adattamento del catalogo, questa classe:</p>
+ * <ul>
+ *   <li>è il <b>Subject</b> dell'Observer pattern verso le View, notificate via
+ *       {@link CatalogObserver#onCatalogUpdated(List)} a ogni mutazione dello
+ *       stato del catalogo;</li>
+ *   <li>centralizza la gestione delle playlist delegando al {@link PlaylistManager}
+ *       condiviso (creazione, eliminazione, aggiunta/rimozione tracce,
+ *       generazione automatica per filtro);</li>
+ *   <li>coordina le <b>playlist dinamiche</b> basate su tag: quando un
+ *       {@link VisualTag} viene assegnato o rimosso da una traccia, ne aggiorna
+ *       automaticamente l'appartenenza alle playlist il cui criterio coincide
+ *       (vedi {@link #generatePlaylist(String, TrackFilterStrategy)} e i metodi
+ *       {@code syncDynamicPlaylistsOnTag*});</li>
+ *   <li>espone i servizi condivisi di riproduzione ({@link PlaybackContext},
+ *       {@link PlaybackEngine}) e di statistiche ({@link StatisticsService}).</li>
+ * </ul>
  */
 public class CatalogModelAdapter implements ICatalogModel {
 
@@ -36,7 +54,13 @@ public class CatalogModelAdapter implements ICatalogModel {
     private final StatisticsService statisticsService;
 
     /**
-     * Costruttore aggiornato: accetta il PlaylistManager centralizzato dal Bootstrapper.
+     * Costruisce l'adapter attorno al catalogo di dominio e al
+     * {@link PlaylistManager} centralizzato (condiviso col Bootstrapper), e
+     * inizializza il motore di riproduzione e il servizio di statistiche.
+     *
+     * @param catalog         il catalogo di dominio da adattare
+     * @param playlistManager il gestore delle playlist condiviso
+     * @throws NullPointerException se {@code catalog} o {@code playlistManager} è null
      */
     public CatalogModelAdapter(Catalog catalog, PlaylistManager playlistManager) {
         this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
@@ -78,6 +102,18 @@ public class CatalogModelAdapter implements ICatalogModel {
         return Collections.unmodifiableList(new ArrayList<>(catalog.getTracks()));
     }
 
+    /**
+     * Crea una nuova traccia dai metadati forniti, la inserisce nel catalogo e
+     * notifica gli observer.
+     *
+     * @param title    il titolo della traccia
+     * @param author   l'autore della traccia
+     * @param duration la durata in secondi
+     * @param genre    il genere musicale
+     * @param year     l'anno di pubblicazione
+     * @throws IllegalArgumentException se i metadati non sono validi o la traccia
+     *                                  è già presente nel catalogo
+     */
     public void addTrack(String title, String author, int duration, String genre, int year) {
         catalog.addTrack(title, author, duration, genre, year);
         logger.debug("Traccia aggiunta al catalogo: \"{}\" — {}", title, author);
@@ -151,6 +187,14 @@ public class CatalogModelAdapter implements ICatalogModel {
         notifyObservers();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p><b>Nota d'implementazione:</b> se l'assegnazione modifica lo stato, oltre
+     * a notificare gli observer questo adapter propaga il tag alle <b>playlist
+     * dinamiche</b>: la traccia viene aggiunta a tutte e sole quelle il cui
+     * criterio coincide con {@code tag} (vedi {@link #syncDynamicPlaylistsOnTagAdded}).</p>
+     */
     @Override
     public boolean addTagToTrack(Track track, VisualTag tag) {
         Objects.requireNonNull(track, "track must not be null");
@@ -164,6 +208,15 @@ public class CatalogModelAdapter implements ICatalogModel {
         return changed;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p><b>Nota d'implementazione:</b> se la rimozione modifica lo stato, oltre a
+     * notificare gli observer questo adapter aggiorna le <b>playlist dinamiche</b>:
+     * la traccia viene tolta da tutte e sole quelle il cui criterio coincide con
+     * {@code tag} (vedi {@link #syncDynamicPlaylistsOnTagRemoved}), mantenendole
+     * coerenti col tag che le definisce.</p>
+     */
     @Override
     public boolean removeTagFromTrack(Track track, VisualTag tag) {
         Objects.requireNonNull(track, "track must not be null");
@@ -204,11 +257,23 @@ public class CatalogModelAdapter implements ICatalogModel {
     // Gestione Playlist (Sincronizzata con lo stesso PlaylistManager)
     // =========================================================================
 
+    /**
+     * Crea una nuova playlist vuota delegando al {@link PlaylistManager}.
+     *
+     * @param name il nome della nuova playlist
+     * @throws IllegalArgumentException se il nome è nullo, vuoto o già in uso
+     *                                  (case-insensitive)
+     */
     public void createPlaylist(String name) {
         playlistManager.createPlaylist(name);
         logger.info("Playlist creata nel manager: {}", name);
     }
 
+    /**
+     * Restituisce i nomi di tutte le playlist esistenti.
+     *
+     * @return lista non modificabile dei nomi delle playlist; mai {@code null}
+     */
     public List<String> getAllPlaylistNames() {
         List<String> names = new ArrayList<>();
         for (Playlist p : playlistManager.getAllPlaylists()) {
@@ -217,6 +282,13 @@ public class CatalogModelAdapter implements ICatalogModel {
         return Collections.unmodifiableList(names);
     }
 
+    /**
+     * Restituisce le tracce contenute nella playlist indicata.
+     *
+     * @param playlistName il nome della playlist
+     * @return copia non modificabile delle tracce della playlist; lista vuota se
+     *         la playlist non esiste (mai {@code null})
+     */
     public List<Track> getTracksFromPlaylist(String playlistName) {
         Playlist playlist = playlistManager.findPlaylistByName(playlistName);
         if (playlist != null) {
@@ -225,6 +297,17 @@ public class CatalogModelAdapter implements ICatalogModel {
         return Collections.emptyList();
     }
 
+    /**
+     * Aggiunge un insieme di tracce a una playlist, saltando i duplicati e i
+     * valori {@code null}.
+     *
+     * @param playlistName il nome della playlist bersaglio
+     * @param tracksToAdd  le tracce da aggiungere
+     * @return la lista degli elementi <b>ignorati</b> — tracce già presenti nella
+     *         playlist ed eventuali {@code null} — nell'ordine in cui sono stati
+     *         incontrati; vuota se sono state aggiunte tutte
+     * @throws IllegalArgumentException se la playlist non esiste
+     */
     public List<Track> addTracksToPlaylist(String playlistName, List<Track> tracksToAdd) {
         Playlist playlist = playlistManager.findPlaylistByName(playlistName);
         if (playlist == null) {
@@ -250,6 +333,12 @@ public class CatalogModelAdapter implements ICatalogModel {
         return ignored;
     }
 
+    /**
+     * Cerca una playlist per nome (case-insensitive).
+     *
+     * @param playlistName il nome della playlist
+     * @return la playlist se esiste, {@code null} altrimenti
+     */
     public Playlist getPlaylistByName(String playlistName) {
         return playlistManager.findPlaylistByName(playlistName);
     }
@@ -322,9 +411,18 @@ public class CatalogModelAdapter implements ICatalogModel {
      * rendendo il metodo indipendente dal criterio concreto e aperto
      * all'estensione (principio Open/Closed).</p>
      *
+     * <p>Se la strategia è una {@link TagFilterStrategy}, la playlist risultante
+     * viene marcata come <b>dinamica</b> sul relativo tag (vedi
+     * {@link Playlist#setTagCriterion(VisualTag)}): da quel momento la sua
+     * appartenenza resta sincronizzata col tag tramite
+     * {@link #addTagToTrack(Track, VisualTag)} /
+     * {@link #removeTagFromTrack(Track, VisualTag)}. Gli altri criteri (genere,
+     * anno) producono invece playlist statiche.</p>
+     *
      * @param playlistName il nome della nuova playlist
      * @param strategy     la strategia di filtraggio da applicare
-     * @return la playlist creata e popolata con i brani filtrati
+     * @return la playlist creata e popolata con i brani filtrati (dinamica se il
+     *         criterio è basato su tag)
      * @throws IllegalArgumentException se il nome è duplicato, o se
      *         nessun brano del catalogo soddisfa il filtro
      */

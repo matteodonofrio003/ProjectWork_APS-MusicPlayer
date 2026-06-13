@@ -3,6 +3,19 @@ package com.musicmanager.model.entities;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Collezione ordinata di tracce identificata da un nome univoco.
+ *
+ * <p>Una playlist può essere <b>statica</b> — il contenuto cambia solo per
+ * azione esplicita dell'utente — oppure <b>dinamica</b>, quando è governata da
+ * un criterio di {@link VisualTag} (vedi {@link #getTagCriterion()} /
+ * {@link #isDynamic()}): in tal caso rappresenta tutti e soli i brani marcati
+ * con quel tag e il Model di coordinamento ({@code CatalogModelAdapter}) ne
+ * mantiene aggiornata l'appartenenza.</p>
+ *
+ * <p>Le tracce sono condivise per istanza con il catalogo, così che le modifiche
+ * ai metadati si riflettano ovunque la traccia sia presente.</p>
+ */
 public class Playlist implements TrackCollection {
     private final String name;
     private final List<Track> tracks;

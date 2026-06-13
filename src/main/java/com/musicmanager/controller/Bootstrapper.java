@@ -516,10 +516,11 @@ public class Bootstrapper {
      * i brani marcati con il {@link VisualTag} indicato.
      *
      * <p>Flusso: chiede il nome (pre-compilato con un default sensato) tramite
-     * {@link TextInputDialog}, istanzia una {@link TagFilterStrategy} e delega
-     * la generazione al motore unico {@code model.generatePlaylist(...)},
-     * riusando lo stesso percorso di {@link #handleGeneratePlaylist()} (DRY).
-     * Gestisce l'annullamento del dialog e gli errori di generazione (nome
+     * {@link TextInputDialog}, istanzia una {@link TagFilterStrategy} e delega la
+     * generazione a un {@link GeneratePlaylistCommand} eseguito tramite
+     * {@link #executeTracked(Command)}, così che l'operazione sia annullabile
+     * (US-16) riusando lo stesso percorso di {@link #handleGeneratePlaylist()}
+     * (DRY). Gestisce l'annullamento del dialog e gli errori di generazione (nome
      * duplicato o nessun brano col tag). L'aggiornamento della sidebar avviene
      * tramite la stessa infrastruttura usata dagli altri handler di playlist
      * ({@link #updatePlaylistsDisplay()}).</p>
