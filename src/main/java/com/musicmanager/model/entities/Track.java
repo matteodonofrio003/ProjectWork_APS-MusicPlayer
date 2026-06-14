@@ -87,4 +87,31 @@ public interface Track {
      * @throws IllegalArgumentException se uno o più parametri non sono validi
      */
     void updateMetadata(String title, String author, int duration, String genre, int year);
+
+    /**
+     * Indica se due tracce rappresentano lo <b>stesso brano</b> confrontandone
+     * titolo e autore in modo <b>case-sensitive</b>.
+     *
+     * <p>È il criterio di identità usato dalla riproduzione e dalla View per
+     * riconoscere "la traccia attualmente in esecuzione" tra le istanze mostrate
+     * (es. per evidenziarla o per il toggle play/pausa). Centralizza in un unico
+     * punto un confronto altrimenti ripetuto nel Model, nel Controller e nella
+     * View (DRY).</p>
+     *
+     * <p><b>Nota:</b> è volutamente distinto da {@link TrackBase#equals(Object)},
+     * che confronta titolo e autore in modo <i>case-insensitive</i> per il
+     * rilevamento dei duplicati in catalogo e playlist.</p>
+     *
+     * <p>Il confronto è <i>null-safe</i>: se una delle due tracce è {@code null}
+     * il risultato è {@code false}.</p>
+     *
+     * @param a la prima traccia (può essere {@code null})
+     * @param b la seconda traccia (può essere {@code null})
+     * @return {@code true} se entrambe non nulle e con stesso titolo e autore
+     */
+    static boolean sameIdentity(Track a, Track b) {
+        return a != null && b != null
+                && a.getTitle().equals(b.getTitle())
+                && a.getAuthor().equals(b.getAuthor());
+    }
 }

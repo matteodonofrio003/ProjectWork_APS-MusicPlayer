@@ -384,7 +384,7 @@ public class PlaybackContext {
         Track found = null;
         while (this.currentIterator.hasNext()) {
             Track t = this.currentIterator.next();
-            if (t.getTitle().equals(startTrack.getTitle()) && t.getAuthor().equals(startTrack.getAuthor())) {
+            if (Track.sameIdentity(t, startTrack)) {
                 found = t;
                 break;
             }
@@ -596,7 +596,7 @@ public class PlaybackContext {
             // In questo modo il next() restituirà la traccia subito successiva a quella in ascolto,
             // rispettando il nuovo ordine senza salti o ripetizioni.
             int currentIndex = getCurrentTrackIndex();
-            this.currentIterator = new com.musicmanager.model.entities.SequentialPlaylistIterator(this.tracks, currentIndex + 1);
+            this.currentIterator = new SequentialPlaylistIterator(this.tracks, currentIndex + 1);
         }
         
         notifyObservers();

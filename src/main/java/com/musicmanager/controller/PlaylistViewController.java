@@ -383,9 +383,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
                         Track playingTrack = playbackContext.getCurrentTrack();
                         boolean isPlayingState = playbackContext
                                 .getState() instanceof com.musicmanager.model.playback.state.PlayingState;
-                        if (isPlaybackSource && playingTrack != null
-                                && playingTrack.getTitle().equals(current.getTitle())
-                                && playingTrack.getAuthor().equals(current.getAuthor()) && isPlayingState) {
+                        if (isPlaybackSource && Track.sameIdentity(playingTrack, current) && isPlayingState) {
                             isCurrentAndPlaying = true;
                         }
                     }
@@ -611,9 +609,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
         Track track = row.getItem();
         if (track != null && !row.isEmpty()) {
             boolean isPlayingHere = isPlaybackSource && playbackContext != null
-                    && playbackContext.getCurrentTrack() != null
-                    && playbackContext.getCurrentTrack().getTitle().equals(track.getTitle())
-                    && playbackContext.getCurrentTrack().getAuthor().equals(track.getAuthor());
+                    && Track.sameIdentity(playbackContext.getCurrentTrack(), track);
             if (isPlayingHere && !row.getStyleClass().contains("playing-row")) {
                 row.getStyleClass().add("playing-row");
             }
@@ -696,7 +692,7 @@ public class PlaylistViewController implements PlaybackObserver, CatalogObserver
                 if (track != null && playbackContext != null) {
                     Track playing = playbackContext.getCurrentTrack();
                     boolean isPlaying = playbackContext.getState() instanceof com.musicmanager.model.playback.state.PlayingState;
-                    if (playing != null && playing.getTitle().equals(track.getTitle()) && playing.getAuthor().equals(track.getAuthor()) && isPlaying) {
+                    if (Track.sameIdentity(playing, track) && isPlaying) {
                         logger.debug("Modifica bloccata: la traccia {} è in riproduzione", track.getTitle());
                         return; // Non avviare la modifica
                     }

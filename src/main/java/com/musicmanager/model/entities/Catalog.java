@@ -36,10 +36,8 @@ public class Catalog implements TrackCollection {
 
         // Controllo duplicati: due tracce sono considerate duplicate se hanno stesso
         // titolo e stesso autore
-        for (Track t : tracks) {
-            if (t.getTitle().equalsIgnoreCase(title) && t.getAuthor().equalsIgnoreCase(author)) {
-                throw new IllegalArgumentException("Errore: La traccia è già presente nel catalogo.");
-            }
+        if (containsDuplicate(title, author, null)) {
+            throw new IllegalArgumentException("Errore: La traccia è già presente nel catalogo.");
         }
 
         tracks.add(proxyTrack);
@@ -61,11 +59,8 @@ public class Catalog implements TrackCollection {
         if (track == null) {
             return;
         }
-        for (Track t : tracks) {
-            if (t.getTitle().equalsIgnoreCase(track.getTitle())
-                    && t.getAuthor().equalsIgnoreCase(track.getAuthor())) {
-                throw new IllegalArgumentException("Errore: La traccia è già presente nel catalogo.");
-            }
+        if (containsDuplicate(track.getTitle(), track.getAuthor(), null)) {
+            throw new IllegalArgumentException("Errore: La traccia è già presente nel catalogo.");
         }
         tracks.add(track);
     }
@@ -108,16 +103,36 @@ public class Catalog implements TrackCollection {
         boolean isIdentityChanged = !oldTrack.getTitle().equalsIgnoreCase(newTitle) ||
                                     !oldTrack.getAuthor().equalsIgnoreCase(newAuthor);
 
-        if (isIdentityChanged) {
-            for (Track t : tracks) {
-                if (t != oldTrack && t.getTitle().equalsIgnoreCase(newTitle) && t.getAuthor().equalsIgnoreCase(newAuthor)) {
-                    throw new IllegalArgumentException("Errore: I nuovi attributi corrispondono a una traccia già presente nel catalogo.");
-                }
-            }
+        if (isIdentityChanged && containsDuplicate(newTitle, newAuthor, oldTrack)) {
+            throw new IllegalArgumentException("Errore: I nuovi attributi corrispondono a una traccia già presente nel catalogo.");
         }
 
         // Delega alla logica di aggiornamento sicura integrata nell'entità
         oldTrack.updateMetadata(newTitle, newAuthor, newDuration, newGenre, newYear);
+    }
+
+    /**
+     * Verifica se nel catalogo è già presente una traccia con lo stesso titolo e
+     * autore (confronto case-insensitive), escludendo facoltativamente
+     * un'istanza dal controllo.
+     *
+     * <p>Centralizza il criterio di rilevamento dei duplicati condiviso da
+     * {@link #addTrack(String, String, int, String, int)},
+     * {@link #addTrack(Track)} e {@link #updateTrack} (principio DRY).</p>
+     *
+     * @param title   il titolo da confrontare
+     * @param author  l'autore da confrontare
+     * @param exclude traccia da ignorare nel confronto (es. quella in fase di
+     *                modifica), oppure {@code null} per considerare l'intero catalogo
+     * @return {@code true} se esiste un duplicato, {@code false} altrimenti
+     */
+    private boolean containsDuplicate(String title, String author, Track exclude) {
+        for (Track t : tracks) {
+            if (t != exclude && t.getTitle().equalsIgnoreCase(title) && t.getAuthor().equalsIgnoreCase(author)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -145,7 +145,7 @@ public class Bootstrapper {
                 playlistViewController.setIsPlaybackSource(false);
                 com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
                 Track currentlyPlaying = pbCtx.getCurrentTrack();
-                if (currentlyPlaying != null && currentlyPlaying.getTitle().equals(track.getTitle()) && currentlyPlaying.getAuthor().equals(track.getAuthor())) {
+                if (Track.sameIdentity(currentlyPlaying, track)) {
                     if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PlayingState) {
                         pbCtx.pause();
                     } else {
@@ -165,7 +165,7 @@ public class Bootstrapper {
                 catalogViewController.setIsPlaybackSource(false);
                 com.musicmanager.model.playback.state.PlaybackContext pbCtx = model.getPlaybackContext();
                 Track currentlyPlaying = pbCtx.getCurrentTrack();
-                if (currentlyPlaying != null && currentlyPlaying.getTitle().equals(track.getTitle()) && currentlyPlaying.getAuthor().equals(track.getAuthor())) {
+                if (Track.sameIdentity(currentlyPlaying, track)) {
                     if (pbCtx.getState() instanceof com.musicmanager.model.playback.state.PlayingState) {
                         pbCtx.pause();
                     } else {

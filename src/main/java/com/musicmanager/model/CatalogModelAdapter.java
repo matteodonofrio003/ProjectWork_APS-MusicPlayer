@@ -163,13 +163,10 @@ public class CatalogModelAdapter implements ICatalogModel {
             for (Playlist playlist : playlistManager.getAllPlaylists()) {
                 playlist.removeTrack(track);
             }
-            
+
             // Se la traccia rimossa è quella in riproduzione, resetta il playback
-            Track activeTrack = playbackContext.getCurrentTrack();
-            if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
-                playbackContext.reset();
-            }
-            
+            resetPlaybackIfCurrent(track);
+
             notifyObservers();
         }
     }
@@ -250,6 +247,19 @@ public class CatalogModelAdapter implements ICatalogModel {
         List<Track> snapshot = getAllTracks();
         for (CatalogObserver observer : observers) {
             observer.onCatalogUpdated(snapshot);
+        }
+    }
+
+    /**
+     * Se la traccia indicata è quella attualmente in riproduzione (identità per
+     * titolo + autore), resetta il contesto di riproduzione. Centralizza il
+     * controllo condiviso tra la rimozione dal catalogo e quella da una playlist.
+     *
+     * @param track la traccia appena rimossa
+     */
+    private void resetPlaybackIfCurrent(Track track) {
+        if (Track.sameIdentity(playbackContext.getCurrentTrack(), track)) {
+            playbackContext.reset();
         }
     }
 
@@ -388,12 +398,9 @@ public class CatalogModelAdapter implements ICatalogModel {
         boolean removed = playlist.removeTrack(track);
         if (removed) {
             logger.debug("Traccia \"{}\" rimossa dalla playlist \"{}\"", track.getTitle(), playlistName);
-            
+
             // Se la traccia rimossa è quella in riproduzione, resetta il playback
-            Track activeTrack = playbackContext.getCurrentTrack();
-            if (activeTrack != null && activeTrack.getTitle().equals(track.getTitle()) && activeTrack.getAuthor().equals(track.getAuthor())) {
-                playbackContext.reset();
-            }
+            resetPlaybackIfCurrent(track);
         }
         return removed;
     }

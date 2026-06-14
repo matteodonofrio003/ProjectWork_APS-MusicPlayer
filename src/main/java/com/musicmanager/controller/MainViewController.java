@@ -386,18 +386,25 @@ public class MainViewController implements PlaybackObserver {
     }
 
     public void showMessage(String message, String title) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        if (stylesheetUrl != null) {
-            alert.getDialogPane().getStylesheets().add(stylesheetUrl);
-        }
-        alert.showAndWait();
+        showAlert(Alert.AlertType.INFORMATION, message, title);
     }
 
     public void showError(String message, String title) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
+        showAlert(Alert.AlertType.ERROR, message, title);
+    }
+
+    /**
+     * Mostra un {@link Alert} del tipo indicato applicando il foglio di stile
+     * dell'applicazione, se disponibile. Centralizza la costruzione condivisa da
+     * {@link #showMessage(String, String)} e {@link #showError(String, String)}
+     * (principio DRY).
+     *
+     * @param type    il tipo di alert (informazione, errore, ...)
+     * @param message il messaggio da mostrare
+     * @param title   il titolo della finestra di dialogo
+     */
+    private void showAlert(Alert.AlertType type, String message, String title) {
+        Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

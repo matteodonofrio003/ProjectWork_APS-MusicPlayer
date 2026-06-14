@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -75,43 +76,7 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
      * @return la lista dei brani "top"
      */
     public List<Track> getTopTracks() {
-        List<Track> allTracks = modelAdapter.getAllTracks();
-        int n = allTracks.size();
-
-        double mean = allTracks.stream()
-                .mapToInt(Track::getPlayCount)
-                .average()
-                .orElse(0.0);
-
-        double variance = allTracks.stream()
-                .mapToDouble(t -> Math.pow(t.getPlayCount() - mean, 2))
-                .average()
-                .orElse(0.0);
-        double stdDev = Math.sqrt(variance);
-
-        double threshold = mean + stdDev;
-
-        List<Track> topTracks = allTracks.stream()
-                .filter(t -> t.getPlayCount() > threshold)
-                .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                .collect(Collectors.toList());
-
-        if (topTracks.isEmpty()) {
-            List<Track> fallback = allTracks.stream()
-                    .filter(t -> t.getPlayCount() > 0)
-                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                    .limit(3)
-                    .collect(Collectors.toList());
-            if (!fallback.isEmpty()) {
-                return fallback;
-            }
-            return allTracks.stream()
-                    .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                    .limit(3)
-                    .collect(Collectors.toList());
-        }
-
-        return topTracks;
+        return computeTop(modelAdapter.getAllTracks(), Track::getPlayCount);
     }
 
     /**
@@ -128,42 +93,68 @@ public class StatisticsService implements PlaybackObserver, CatalogObserver {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
-        int n = allPlaylists.size();
+        return computeTop(allPlaylists, Playlist::getPlayCount);
+    }
 
-        double mean = allPlaylists.stream()
-                .mapToInt(Playlist::getPlayCount)
+    /**
+     * Estrae gli elementi "top" di una collezione in base al loro conteggio di
+     * riproduzione, applicando una soglia statistica dinamica (μ + σ).
+     *
+     * <p>Implementazione generica condivisa da {@link #getTopTracks()} e
+     * {@link #getTopPlaylists()} (principio DRY): la logica di calcolo di media,
+     * deviazione standard, soglia, ordinamento e fallback è identica per le
+     * tracce e per le playlist e differisce unicamente per il modo in cui si
+     * legge il conteggio di riproduzione, qui parametrizzato tramite
+     * {@code playCount}.</p>
+     *
+     * <p>Strategia di selezione (invariata rispetto alla versione precedente):</p>
+     * <ol>
+     *   <li>elementi con conteggio strettamente maggiore di μ + σ;</li>
+     *   <li>se vuota, i (fino a) 3 elementi più riprodotti con conteggio &gt; 0;</li>
+     *   <li>se ancora vuota, i (fino a) 3 elementi più riprodotti in assoluto.</li>
+     * </ol>
+     *
+     * @param items     gli elementi su cui calcolare la classifica
+     * @param playCount funzione che estrae il conteggio di riproduzione di un elemento
+     * @param <T>       il tipo degli elementi (traccia o playlist)
+     * @return la lista degli elementi "top" ordinati per conteggio decrescente
+     */
+    private static <T> List<T> computeTop(List<T> items, ToIntFunction<T> playCount) {
+        double mean = items.stream()
+                .mapToInt(playCount)
                 .average()
                 .orElse(0.0);
 
-        double variance = allPlaylists.stream()
-                .mapToDouble(p -> Math.pow(p.getPlayCount() - mean, 2))
+        double variance = items.stream()
+                .mapToDouble(t -> Math.pow(playCount.applyAsInt(t) - mean, 2))
                 .average()
                 .orElse(0.0);
-        double stdDev = Math.sqrt(variance);
+        double threshold = mean + Math.sqrt(variance);
 
-        double threshold = mean + stdDev;
+        Comparator<T> byPlayCountDesc = Comparator.comparingInt(playCount).reversed();
 
-        List<Playlist> topPlaylists = allPlaylists.stream()
-                .filter(p -> p.getPlayCount() > threshold)
-                .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
+        List<T> top = items.stream()
+                .filter(t -> playCount.applyAsInt(t) > threshold)
+                .sorted(byPlayCountDesc)
                 .collect(Collectors.toList());
 
-        if (topPlaylists.isEmpty()) {
-            List<Playlist> fallback = allPlaylists.stream()
-                    .filter(p -> p.getPlayCount() > 0)
-                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
-                    .limit(3)
-                    .collect(Collectors.toList());
-            if (!fallback.isEmpty()) {
-                return fallback;
-            }
-            return allPlaylists.stream()
-                    .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
-                    .limit(3)
-                    .collect(Collectors.toList());
+        if (!top.isEmpty()) {
+            return top;
         }
 
-        return topPlaylists;
+        List<T> fallback = items.stream()
+                .filter(t -> playCount.applyAsInt(t) > 0)
+                .sorted(byPlayCountDesc)
+                .limit(3)
+                .collect(Collectors.toList());
+        if (!fallback.isEmpty()) {
+            return fallback;
+        }
+
+        return items.stream()
+                .sorted(byPlayCountDesc)
+                .limit(3)
+                .collect(Collectors.toList());
     }
 
     // --- Implementazione di PlaybackObserver ---
