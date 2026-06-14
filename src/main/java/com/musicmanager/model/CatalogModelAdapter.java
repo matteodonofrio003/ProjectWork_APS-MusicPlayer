@@ -398,6 +398,31 @@ public class CatalogModelAdapter implements ICatalogModel {
         return removed;
     }
 
+    /**
+     * Riordina la traccia spostandola da fromIndex a toIndex nella playlist.
+     *
+     * @param playlistName il nome della playlist
+     * @param fromIndex    l'indice di origine
+     * @param toIndex      l'indice di destinazione
+     */
+    public void reorderTrackInPlaylist(String playlistName, int fromIndex, int toIndex) {
+        if (playlistName == null) {
+            throw new IllegalArgumentException("Il nome della playlist non può essere null");
+        }
+        Playlist playlist = playlistManager.findPlaylistByName(playlistName);
+        if (playlist == null) {
+            throw new IllegalArgumentException("Playlist non trovata: " + playlistName);
+        }
+        playlist.reorderTrack(fromIndex, toIndex);
+        
+        // Se questa è la playlist in esecuzione, riordiniamo anche la coda strutturale
+        if (playbackContext.getCurrentPlaylist() != null && playbackContext.getCurrentPlaylist().getName().equals(playlistName)) {
+            playbackContext.reorderQueue(fromIndex, toIndex);
+        }
+        
+        logger.debug("Riordinamento completato nella playlist: {}", playlistName);
+    }
+
     // =========================================================================
     // Generazione Automatica Playlist (Strategy Pattern — Filtraggio)
     // =========================================================================
