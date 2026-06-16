@@ -10,8 +10,8 @@ import java.util.List;
  *
  * <p>Definisce le operazioni di lettura sul catalogo e la gestione
  * del ciclo di vita degli {@link CatalogObserver}. Questa interfaccia
- * è il punto di integrazione tra il Controller e il Model concreto
- * (in sviluppo parallelo).</p>
+ * è il punto di integrazione tra il Controller e il Model concreto,
+ * implementato da {@link CatalogModelAdapter}.</p>
  *
  * <p><b>Pattern Observer:</b> le implementazioni devono mantenere una
  * collezione interna di observer e notificarli tramite
@@ -19,7 +19,7 @@ import java.util.List;
  * stato del catalogo cambia.</p>
  *
  * <p><b>Thread-safety:</b> le implementazioni dovrebbero essere
- * thread-safe, poiché gli observer (tipicamente componenti Swing)
+ * thread-safe, poiché gli observer (tipicamente componenti JavaFX)
  * potrebbero risiedere su thread diversi rispetto al Model.</p>
  *
  * @version 1.0.0

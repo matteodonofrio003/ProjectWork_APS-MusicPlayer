@@ -5,12 +5,12 @@ package com.musicmanager.controller;
  * distruttive (es. rimozione di una traccia).
  *
  * <p>Questa interfaccia disaccoppia il controller dalla
- * implementazione concreta del dialogo di conferma (es. {@code JOptionPane}),
- * fornendo un <em>seam</em> iniettabile. Ciò consente:</p>
+ * implementazione concreta del dialogo di conferma (es. un {@code Alert} di
+ * JavaFX), fornendo un <em>seam</em> iniettabile. Ciò consente:</p>
  * <ul>
  *   <li><b>Testabilità:</b> nei test unitari il Controller riceve un mock di
- *       questa interfaccia, evitando di aprire finestre Swing reali e di
- *       sollevare {@code HeadlessException} su ambienti CI.</li>
+ *       questa interfaccia, evitando di aprire finestre di dialogo reali e di
+ *       richiedere un toolkit grafico inizializzato su ambienti CI.</li>
  *   <li><b>Passive View:</b> la decisione di chiedere conferma rimane nel
  *       Controller; la modalità con cui presentare il dialogo all'utente è
  *       completamente delegata a un servizio di UI sostituibile.</li>
@@ -25,8 +25,9 @@ package com.musicmanager.controller;
  * nel Model.</p>
  *
  * <p>Essendo annotata {@link FunctionalInterface}, può essere fornita come
- * lambda, method reference o implementazione concreta. L'implementazione di
- * default basata su {@code JOptionPane} è creata dal Controller.</p>
+ * lambda, method reference o implementazione concreta. L'implementazione è
+ * tipicamente fornita dal Controller tramite una finestra di dialogo JavaFX
+ * (es. {@code Alert} di tipo {@code CONFIRMATION}).</p>
  *
  * <p><strong>Vincolo MVC:</strong> sebbene questa interfaccia risieda nel
  * package {@code controller}, rappresenta un servizio di UI staccato da

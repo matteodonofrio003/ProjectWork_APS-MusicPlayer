@@ -17,7 +17,9 @@ import java.util.Set;
  * <p><b>Nota sull'uguaglianza:</b> le implementazioni di {@code equals()} in
  * {@link TrackBase} confrontano due tracce per titolo + autore (case-insensitive).
  * Questa semantica è funzionale al rilevamento dei duplicati in playlist e
- * catalogo: non rappresenta una vera identità univoca della traccia.</p>
+ * catalogo: non rappresenta una vera identità univoca della traccia. Per il
+ * confronto <i>case-sensitive</i> usato dalla riproduzione e dalla View per
+ * riconoscere la traccia in esecuzione si veda invece {@link #sameIdentity(Track, Track)}.</p>
  */
 public interface Track {
     String getTitle();

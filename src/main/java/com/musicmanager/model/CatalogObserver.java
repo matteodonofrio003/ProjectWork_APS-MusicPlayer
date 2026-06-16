@@ -17,9 +17,10 @@ import java.util.List;
  * come lambda expression o method reference.</p>
  *
  * <p><b>Thread-safety:</b> le implementazioni devono considerare che
- * la notifica potrebbe avvenire da un thread diverso dall'EDT di Swing.
- * È responsabilità dell'implementazione garantire l'aggiornamento
- * della UI tramite {@code SwingUtilities.invokeLater()} se necessario.</p>
+ * la notifica potrebbe avvenire da un thread diverso dal JavaFX Application
+ * Thread (es. il thread di riproduzione). È responsabilità dell'implementazione
+ * marshallare l'aggiornamento della UI sul thread grafico tramite
+ * {@code Platform.runLater()} se necessario.</p>
  *
  * @version 1.0.0
  * @since Sprint 1 — US-02
