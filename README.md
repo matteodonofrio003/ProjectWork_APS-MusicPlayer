@@ -14,6 +14,18 @@ Project Work Software Architecture Design per la gestione di tracce e playlist m
 - JUnit 5 e Mockito (test)
 - SLF4J + Logback (logging)
 
+## Architettura
+
+L'applicazione adotta il pattern architetturale **MVC (Model-View-Controller)**, con le dipendenze tra i layer mediate da interfacce astratte per garantire alta coesione e basso accoppiamento:
+
+- **Model** — incapsula lo stato e la logica di dominio (entità, regole di business) e notifica i cambiamenti agli observer; è del tutto ignaro di View e Controller.
+- **View** — si occupa esclusivamente del rendering e della raccolta dell'input, senza mantenere stato applicativo (Passive View); si aggiorna passivamente tramite il pattern Observer.
+- **Controller** — fa da mediatore: traduce gli eventi della View in invocazioni sul Model e ne coordina l'aggiornamento.
+
+![Diagramma dei package e dell'architettura del sistema](docs/diagrams/architetturaNuovaConPackageSprint2.png)
+
+Per la trattazione completa (motivazioni, attributi di qualità e dettaglio dei design pattern) si veda il [Documento di Architettura](docs/Documento%20Architetturale.pdf).
+
 ## Struttura del Progetto
 ```
 src/
@@ -154,9 +166,9 @@ mvn javadoc:javadoc
 L'output HTML viene prodotto in `target/reports/apidocs/`; aprire `target/reports/apidocs/index.html` nel browser.
 
 ## Documentazione di progetto
-- [Documento di Architettura](docs/Documento%20di%20Architettura2.pdf)
+- [Documento di Architettura](docs/Documento%20Architetturale.pdf)
 - [Product Backlog](docs/Music%20Playlist%20Manager%20-%20Product%20Backlog.pdf)
 - [Sprint 1](docs/Sprint%201/) — Backlog, Review, Retrospective
 - [Sprint 2](docs/Sprint%202/) — Backlog, Review, Retrospective
-- [Sprint 3 — Sprint Backlog](docs/Sprint%203/Sprint%20Backlog.pdf)
+- [Sprint 3](docs/Sprint%203/) — Backlog, Review, Retrospective
 - [Diagrammi](docs/diagrams/)
